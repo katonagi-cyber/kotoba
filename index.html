@@ -1615,7 +1615,7 @@ async function makePdf() {    // 100×148mm の1ページに、ハガキの画�
   return new Blob(parts, {type: 'application/pdf'});
 }
 function printHere() { $('printImg').src = finalURL; $('printImg').decode ? $('printImg').decode().then(() => window.print(), () => window.print()) : setTimeout(() => window.print(), 200); }
-$('saveImg').onclick = async () => { if (!finalURL) return; const b = await (await fetch(finalURL)).blob(); hand(b, cardName('png')); };
+$('saveImg').onclick = async () => { if (!finalURL) return; const {blob} = await cardJpeg(); hand(blob, cardName('jpg')); };
 $('savePdf').onclick = async () => { if (!finalURL) return; const b = $('savePdf'); b.disabled = true; try { hand(await makePdf(), cardName('pdf')); } finally { b.disabled = false; } };
 $('printBtn').onclick = async () => {
   if (!finalURL) return;
