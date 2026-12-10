@@ -260,6 +260,15 @@ label.big{white-space:nowrap;letter-spacing:.06em}
 .svphotos img{width:100%;aspect-ratio:1;object-fit:cover;border:1px solid var(--hair)}
 .svbar{display:flex;gap:8px;margin-top:24px;flex-wrap:wrap}
 .svbar .b{min-height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--hair);background:#fff;color:var(--ink)}
+
+#printSheet{display:none}
+@page{size:100mm 148mm;margin:0}
+@media print{
+  body{padding:0!important;margin:0!important;background:#fff!important}
+  body>*{display:none!important}
+  body>#printSheet{display:block!important;width:100mm;height:148mm;overflow:hidden}
+  #printSheet img{display:block;width:100mm;height:148mm}
+}
 </style>
 </head>
 <body>
@@ -286,6 +295,7 @@ label.big{white-space:nowrap;letter-spacing:.06em}
   <div class="homefoot"><button class="b" id="qrBtn">このアプリのQRコード</button></div>
   <div class="skinpick" hidden><div class="bgm" id="skinPick"></div></div>
 </section>
+<div id="printSheet" aria-hidden="true"><img id="printImg" alt=""></div>
 <div class="modal" id="svModal" hidden><div class="svbox" id="svBox"></div></div>
 <div class="modal" id="qrModal" hidden><div class="mbox"><p class="mt">スマホのカメラで読みこむと、このアプリが開きます</p><div id="qrBox"></div><p class="lab" id="qrUrl"></p><button class="b" id="qrClose">とじる</button></div></div>
 
@@ -389,7 +399,11 @@ label.big{white-space:nowrap;letter-spacing:.06em}
     <p class="pstat" id="pstat" role="status"></p>
     <button class="cta print" id="printBtn">ハガキを印刷する</button>
     <div class="bar center sub2">
-      <a class="b lnk" id="dl" download="kotoba-card.png">画像を保存する</a>
+      <button class="b" id="saveImg">画像で保存</button>
+      <button class="b" id="savePdf">PDFで保存</button>
+      <a class="b lnk" id="dl" download="kotoba-card.png" hidden>画像</a>
+    </div>
+    <div class="bar center sub2">
       <button class="b" id="again">もう一枚つくる</button>
     </div>
     <button class="lk homelk" id="homeBtn">ホームへ</button>
@@ -1461,8 +1475,8 @@ const _drawCard = drawCard; drawCard = function () { _drawCard(); if (scr === 3)
 function finish() {
   cur = null; picking = false; clean = true; _drawCard(); finalURL = card.toDataURL('image/png'); clean = false; _drawCard();
   $('doneImg').src = finalURL; $('dl').href = finalURL; printed = false;
-  $('printBtn').disabled = false; $('printBtn').textContent = PKEY ? 'ハガキを印刷する' : 'ハガキの画像を保存する';
-  $('pstat').textContent = PKEY ? '' : 'この画面はプリンタにつながっていません。Mac mini の印刷用リンクから開くと、ここで印刷できます。'; $('pstat').className = 'pstat';
+  $('printBtn').disabled = false; $('printBtn').textContent = 'ハガキを印刷する';
+  $('pstat').textContent = PKEY ? '' : '「ハガキを印刷する」で、この端末の印刷画面が開きます。用紙は「はがき 縁なし」、サイズ調整は100%にしてください。'; $('pstat').className = 'pstat';
   // collection: one entry per できあがり, updated if the title changes
   const c = current(); clean = true; _drawCard(); c.card = shrink(card, 1480, 'image/jpeg'); clean = false; _drawCard();
   c.photos = [...new Set(items.map(it => it.ph))].map(k => photos[k] && photos[k].img ? shrink(photos[k].img, 520, 'image/jpeg') : '').filter(Boolean);
@@ -1564,9 +1578,40 @@ $('qrModal').onclick = e => { if (e.target === $('qrModal')) $('qrModal').hidden
 /* ---------------- printing: the Mac mini's hagaki-server serves this page, so it is the same origin ---------------- */
 const PKEY = new URLSearchParams(location.search).get('k') || '';
 const pstat = (t, cls = '') => { $('pstat').textContent = t; $('pstat').className = 'pstat ' + cls; };
+
+/* ④ 保存と印刷（Mac miniにつながっていないとき） */
+const cardName = ext => { const d = new Date(), z = n => String(n).padStart(2, '0'), t = ($('ctitle').value || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_');
+  return `kotoba_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}${t ? '_' + t : ''}.${ext}`; };
+async function hand(blob, name) {
+  const f = new File([blob], name, {type: blob.type});
+  const touch = matchMedia('(pointer:coarse)').matches;
+  if (touch && navigator.canShare && navigator.canShare({files: [f]})) { try { await navigator.share({files: [f], title: name}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 4000);
+}
+function cardJpeg() { return new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0); c.toBlob(b => res({blob: b, w: c.width, h: c.height}), 'image/jpeg', 0.93); }; im.src = finalURL; }); }
+async function makePdf() {    // 100×148mm の1ページに、ハガキの画像をそのまま敷く
+  const {blob, w, h} = await cardJpeg(), jpg = new Uint8Array(await blob.arrayBuffer());
+  const PW = 283.465, PH = PW * h / w, enc = t => new TextEncoder().encode(t), parts = [], offs = []; let len = 0;
+  const put = b => { parts.push(b); len += b.length; };
+  const obj = (n, body, stream) => { offs[n] = len; put(enc(`${n} 0 obj\n${body}\n`)); if (stream) { put(enc('stream\n')); put(stream); put(enc('\nendstream\n')); } put(enc('endobj\n')); };
+  put(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW.toFixed(3)} ${PH.toFixed(3)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+  const cs = enc(`q ${PW.toFixed(3)} 0 0 ${PH.toFixed(3)} 0 0 cm /Im0 Do Q`);
+  obj(5, `<< /Length ${cs.length} >>`, cs);
+  const xo = len; let xr = 'xref\n0 6\n0000000000 65535 f \n'; for (let i = 1; i <= 5; i++) xr += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  put(enc(xr + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF\n`));
+  return new Blob(parts, {type: 'application/pdf'});
+}
+function printHere() { $('printImg').src = finalURL; $('printImg').decode ? $('printImg').decode().then(() => window.print(), () => window.print()) : setTimeout(() => window.print(), 200); }
+$('saveImg').onclick = async () => { if (!finalURL) return; const b = await (await fetch(finalURL)).blob(); hand(b, cardName('png')); };
+$('savePdf').onclick = async () => { if (!finalURL) return; const b = $('savePdf'); b.disabled = true; try { hand(await makePdf(), cardName('pdf')); } finally { b.disabled = false; } };
 $('printBtn').onclick = async () => {
   if (!finalURL) return;
-  if (!PKEY) { $('dl').click(); return; }
+  if (!PKEY) { printHere(); return; }
   if (printed && !$('printBtn').dataset.sure) { $('printBtn').dataset.sure = 1; $('printBtn').textContent = 'もう1枚印刷する（もう一度押す）'; return; }
   delete $('printBtn').dataset.sure;
   $('printBtn').disabled = true; pstat('プリンタに送っています…');
