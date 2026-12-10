@@ -270,6 +270,15 @@ label.big{white-space:nowrap;letter-spacing:.06em}
   body>#printSheet{display:block!important;width:100mm;height:148mm;overflow:hidden}
   #printSheet img{display:block;width:100mm;height:148mm}
 }
+.pmode .undo{min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;margin-left:auto}
+
+.cardstage{position:relative}
+.selbar{position:absolute;transform:translateX(-50%);display:flex;gap:0;background:var(--ink);border-radius:18px;padding:2px;z-index:5;box-shadow:0 2px 8px #0003}
+.selbar button{background:none;border:none;color:#fff;font-size:13px;padding:7px 12px;min-height:34px;font-family:inherit;white-space:nowrap}
+.selbar button+button{border-left:1px solid #fff4}
+#s3 .stamp{touch-action:none}
+.ghost{position:fixed;transform:translate(-50%,-50%);pointer-events:none;z-index:50;opacity:.85;filter:drop-shadow(0 4px 8px #0004)}
+#card.dropok{outline:3px solid var(--ink);outline-offset:2px}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になった言葉を、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -336,7 +345,7 @@ label.big{white-space:nowrap;letter-spacing:.06em}
     <button class="b tgl" id="zpan" aria-pressed="false">✋ 動かす</button>
     <button class="b" id="zrot" aria-label="写真を右に90度回す">↻ 回す</button>
   </div>
-  <div class="pmode"><button class="b tgl pm" data-p="pick" aria-pressed="true">選ぶ</button><button class="b tgl pm" data-p="erase" aria-pressed="false">消す</button><button class="b" id="eUndo" hidden>ひとつ戻す</button><span class="lab" id="pmHint">言葉をぐるっと囲むと拾えます</span></div>
+  <div class="pmode"><button class="b tgl pm" data-p="pick" aria-pressed="true">選ぶ</button><button class="b tgl pm" data-p="erase" aria-pressed="false">消す</button><button class="b undo" id="eUndo" hidden>↩ ひとつ戻す</button><button class="b undo" id="pUndo" hidden>↩ ひとつ戻す</button><span class="lab" id="pmHint">言葉をぐるっと囲むと拾えます。2本指で広げると拡大できます</span></div>
   <p class="msg" id="msg"></p>
   <div class="scrapshead"><h2>拾った言葉<small id="count"></small></h2><span class="scraphint">タップで読み・消す</span><button class="lk" id="clear">ぜんぶ消す</button></div>
   <div class="scraps" id="scraps"></div>
@@ -348,11 +357,12 @@ label.big{white-space:nowrap;letter-spacing:.06em}
 
 <!-- ③ 組む -->
 <section class="scr" id="s3" hidden>
-  <div class="pickhead"><h2 class="ttl"><span class="sn">3</span>カードを組む</h2><p class="sub">紙片をタップして置き、指で動かす。空白のままでも大丈夫。</p></div>
+  <div class="pickhead"><h2 class="ttl"><span class="sn">3</span>カードを組む</h2><p class="sub">紙片をカードの上まで<b>ドラッグ</b>して置きます（タップでも置けます）。置いた言葉をタップすると、大きさ・複製・削除ができます。</p></div>
   <div class="paper" id="paper"></div>
   <div class="postwrap">
     <div class="cardcol">
-      <canvas id="card" aria-label="ハガキ。言葉を置いて動かせる"></canvas>
+      <div class="cardstage" id="cardStage"><canvas id="card" aria-label="ハガキ。言葉を置いて動かせる"></canvas>
+        <div class="selbar" id="selBar" hidden><button id="sbDup" aria-label="複製">⧉ 複製</button><button id="sbDel" aria-label="削除">✕ 削除</button></div></div>
       <div class="tools"><button class="lk" id="undo">↶ ひとつ戻す</button><button class="lk" id="autoLay">1枚に1語ずつ並べる</button><button class="lk" id="clearCard">空にする</button></div>
     </div>
     <nav class="tabs" id="tabs" aria-label="デザインの設定">
@@ -481,7 +491,7 @@ function drawPhoto() {
     if (eCursor) { pctx.beginPath(); pctx.arc(eCursor[0], eCursor[1], eCursor[2], 0, 7); pctx.lineWidth = Math.max(1, eCursor[2] / 8); pctx.strokeStyle = '#EF2E32'; pctx.stroke(); }
     return;
   }
-  const lw = Math.max(1.5, ph.width / 320 / vz);
+  const lw = Math.max(3, ph.width / 170 / vz);
   const path = L => { pctx.beginPath(); pctx.moveTo(L[0][0], L[0][1]); L.forEach(p => pctx.lineTo(p[0], p[1])); };
   items.forEach((it, i) => {
     if (it.ph !== curPhoto) return;
@@ -975,7 +985,7 @@ function sheet() {
     const b = document.createElement('button'); b.className = 'stamp'; b.setAttribute('aria-label', `${i + 1} ${it.word || ''} をハガキに置く`);
     const c = document.createElement('canvas'); c.width = it.stamp.width; c.height = it.stamp.height; c.getContext('2d').drawImage(it.stamp, 0, 0);
     const cap = document.createElement('span'); cap.textContent = (i + 1) + (it.word ? '  ' + it.word : '');
-    b.append(c, cap); b.onclick = () => place(it); p.append(b);
+    b.append(c, cap); b.onclick = () => { if (b.dataset.dragged) { delete b.dataset.dragged; return; } place(it); }; trayDrag(b, it, c); p.append(b);
   });
   stamps = stamps.filter(s => items.includes(s.it)); renderScraps();
   if (cur && !stamps.includes(cur)) cur = null;
@@ -1235,6 +1245,41 @@ function drawCard() {
     cctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 }
+
+/* ③ 紙片をドラッグしてカードに直接置く */
+function trayDrag(b, it, cv) {
+  let st0 = null, ghost = null;
+  b.addEventListener('pointerdown', e => { st0 = {x: e.clientX, y: e.clientY, id: e.pointerId}; });
+  b.addEventListener('pointermove', e => {
+    if (!st0 || e.pointerId !== st0.id) return;
+    if (!ghost) { if (Math.hypot(e.clientX - st0.x, e.clientY - st0.y) < 8) return;
+      b.setPointerCapture(e.pointerId); ghost = document.createElement('canvas'); ghost.className = 'ghost'; ghost.width = cv.width; ghost.height = cv.height; ghost.getContext('2d').drawImage(cv, 0, 0);
+      const r = card.getBoundingClientRect(), k = r.width / CW, img = it.stamp, sc = Math.min(CW * 0.6 / img.width, CH * 0.09 / img.height);
+      ghost.style.width = img.width * sc * k + 'px'; document.body.append(ghost); }
+    ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+    const r = card.getBoundingClientRect(); card.classList.toggle('dropok', e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom);
+  });
+  const end = e => {
+    if (!st0) return; const g = ghost; st0 = null; ghost = null; card.classList.remove('dropok'); if (!g) return;
+    g.remove(); b.dataset.dragged = 1; setTimeout(() => delete b.dataset.dragged, 400);
+    const r = card.getBoundingClientRect(); if (!(e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom)) return;
+    const q = [(e.clientX - r.left) * CW / r.width, (e.clientY - r.top) * CH / r.height];
+    place(it); const st = cur; st.x = q[0]; st.y = q[1];
+    const S = shape(); if (S.boxes) { const bx = S.boxes().find(([x, y, w, h]) => q[1] >= y - 40 && q[1] <= y + h + 40);
+      if (bx) { const [x, y, w, h] = bx, img = it.stamp; st.s = Math.min(w * 0.92 / img.width, h * 0.62 / img.height); st.x = Math.min(Math.max(q[0], x + img.width * st.s / 2), x + w - img.width * st.s / 2); st.y = y + h / 2; } }
+    updateBg(); selUI(); drawCard();
+  };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+}
+/* 置いた言葉をタップしたら、上に「複製・削除」 */
+function selBarUI() {
+  const bar = $('selBar'); if (!bar) return;
+  if (!cur || scr !== 3 || drag) { bar.hidden = true; return; }
+  const img = cur.it.stamp, hh = img.height * cur.s / 2 + 8, r = card.getBoundingClientRect(), k = r.width / CW;
+  bar.hidden = false; bar.style.left = (cur.x * k) + 'px'; bar.style.top = Math.max(0, (cur.y - hh) * k - 44) + 'px';
+}
+$('sbDup').onclick = e => { e.stopPropagation(); $('dup').click(); };
+$('sbDel').onclick = e => { e.stopPropagation(); $('remove').click(); };
 const qdraw = () => { if (!craf) craf = requestAnimationFrame(() => { craf = 0; drawCard(); }); };
 function cpt(e) { const r = card.getBoundingClientRect(); return [(e.clientX - r.left) * CW / r.width, (e.clientY - r.top) * CH / r.height]; }
 function hit(q) {
@@ -1273,7 +1318,7 @@ card.addEventListener('pointermove', e => {
   }
   qdraw();
 });
-const cEnd = () => { drag = null; };
+const cEnd = () => { drag = null; qdraw(); };
 card.addEventListener('pointerup', cEnd); card.addEventListener('pointercancel', cEnd);
 function bgSelUI() { if (!$('tBg').hidden) updateBg(); else { document.querySelectorAll('#bgMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === effMode())); } }
 function selUI() {
@@ -1464,7 +1509,7 @@ $('goHome').onclick = $('homeBtn').onclick = () => goTo(0);
 $('nextBtn').onclick = () => goTo(scr + 1);
 $('again').onclick = () => { location.href = location.pathname + location.search; };
 const TOOLT = {tShape: '形と切り取り線', tBg: '背景の色', tPut: '文字の色と重なり', tIdx: 'マーク'};
-const _dc2 = drawCard; drawCard = function () { _dc2(); const d = document.getElementById('bgDot'); if (d) d.style.background = hexc(bgRGB()); };
+const _dc2 = drawCard; drawCard = function () { _dc2(); try { selBarUI(); } catch (e) {} const d = document.getElementById('bgDot'); if (d) d.style.background = hexc(bgRGB()); };
 function openTool(t) {
   document.querySelectorAll('#tabs button').forEach(x => { x.setAttribute('aria-selected', x.dataset.t === t); $(x.dataset.t).hidden = x.dataset.t !== t; });
   $('toolSheet').hidden = !t; if (t) $('toolTitle').textContent = TOOLT[t];
@@ -1484,7 +1529,7 @@ function finish() {
   cur = null; picking = false; clean = true; _drawCard(); finalURL = card.toDataURL('image/png'); clean = false; _drawCard();
   $('doneImg').src = finalURL; $('dl').href = finalURL; printed = false;
   $('printBtn').disabled = false; $('printBtn').textContent = 'ハガキを印刷する';
-  $('pstat').textContent = PKEY ? '' : '「ハガキを印刷する」で、この端末の印刷画面が開きます。用紙は「はがき 縁なし」、サイズ調整は100%にしてください。'; $('pstat').className = 'pstat';
+  $('pstat').textContent = PKEY ? '' : PRN ? '「ハガキを印刷する」で、Mac mini のプリンタに送ります（同じWi-Fiで）。' : '「ハガキを印刷する」で、この端末の印刷画面が開きます。用紙は「はがき 縁なし」、サイズ調整は100%にしてください。'; $('pstat').className = 'pstat';
   // collection: one entry per できあがり, updated if the title changes
   const c = current(); clean = true; _drawCard(); c.card = shrink(card, 1480, 'image/jpeg'); clean = false; _drawCard();
   c.photos = [...new Set(items.map(it => it.ph))].map(k => photos[k] && photos[k].img ? shrink(photos[k].img, 520, 'image/jpeg') : '').filter(Boolean);
@@ -1525,11 +1570,15 @@ function eraseEnd() {
   if (E.hit.size) { eUndo.push(E.snap.filter(q => E.hit.has(q.it))); if (eUndo.length > 30) eUndo.shift(); E.hit.forEach(it => { it.ver = (it.ver || 0) + 1; }); paper(); }
   $('eUndo').hidden = !eUndo.length; drawPhoto();
 }
+
+/* 拾う：ひとつ戻す（最後に囲んだ言葉を取り消す） */
+$('pUndo').onclick = () => { const it = items.pop(); if (!it) return; it.el && it.el.remove(); sel = Math.min(sel, items.length - 1); closeItem(); refresh(); };
+const _refreshP = refresh; refresh = function () { _refreshP(); const b = $('pUndo'); if (b) b.hidden = (typeof pmode !== 'undefined' && pmode !== 'pick') || !items.length; };
 $('eUndo').onclick = () => { const u = eUndo.pop(); if (!u) return; u.forEach(q => { q.it.erase.set(q.erase); q.it.alpha.set(q.alpha); q.it.ver = (q.it.ver || 0) + 1; paint(q.it); }); paper(); $('eUndo').hidden = !eUndo.length; drawPhoto(); };
 document.querySelectorAll('.pm').forEach(b => b.onclick = () => {
   pmode = b.dataset.p; document.querySelectorAll('.pm').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('pmHint').textContent = pmode === 'pick' ? '言葉をぐるっと囲むと拾えます' : 'いらないところを指でなぞると消えます。2本指で拡大';
-  $('eUndo').hidden = pmode !== 'erase' || !eUndo.length; drawPhoto();
+  $('pmHint').textContent = pmode === 'pick' ? '言葉をぐるっと囲むと拾えます。2本指で広げると拡大できます' : 'いらないところを指でなぞると消えます。2本指で広げると拡大できます';
+  $('eUndo').hidden = pmode !== 'erase' || !eUndo.length; $('pUndo').hidden = pmode !== 'pick' || !items.length; drawPhoto();
 });
 
 /* ---------------- ② 拾った言葉を紙片として並べる・タップで手入れ ---------------- */
@@ -1585,6 +1634,27 @@ $('qrModal').onclick = e => { if (e.target === $('qrModal')) $('qrModal').hidden
 
 /* ---------------- printing: the Mac mini's hagaki-server serves this page, so it is the same origin ---------------- */
 const PKEY = new URLSearchParams(location.search).get('k') || '';
+/* GitHub版から Mac mini へ：Mac mini のQRで一度開くと、送り先を覚える */
+const PRN = (() => { const q = new URLSearchParams(location.search), u = q.get('printer'), k = q.get('pk');
+  if (u && k && /^https?:\/\/[\w.-]+(:\d+)?$/.test(u)) { try { localStorage.setItem('kotoba_printer', JSON.stringify({u, k})); } catch (e) {} history.replaceState(null, '', location.pathname); return {u, k}; }
+  try { return JSON.parse(localStorage.getItem('kotoba_printer')) || null; } catch (e) { return null; } })();
+function printViaMac() {
+  const w = window.open(PRN.u + '/relay?k=' + encodeURIComponent(PRN.k), 'kotoba_print');
+  if (!w) { pstat('印刷用の画面が開けませんでした。もう一度押してください。', 'ng'); return; }
+  pstat('Mac mini に送っています…（開いた画面はそのままで大丈夫です）');
+  let sent = false;
+  const onMsg = async ev => {
+    if (ev.origin !== PRN.u || !ev.data) return;
+    if (ev.data.type === 'ready' && !sent) { sent = true; const {blob} = await cardJpeg(); w.postMessage({type: 'card', blob}, PRN.u); }
+    if (ev.data.type === 'state') {
+      const st = ev.data.state;
+      if (st === 'sent') pstat('プリンタが準備しています…');
+      if (st === 'printed') { printed = true; pstat('今日の採集が、かたちになりました。プリンタからハガキが出てきます。', 'ok'); $('doneKick').textContent = '印刷しました'; removeEventListener('message', onMsg); }
+      if (st === 'error') { pstat('印刷できませんでした：' + (ev.data.detail || 'Mac mini の画面を見てください'), 'ng'); removeEventListener('message', onMsg); }
+    }
+  };
+  addEventListener('message', onMsg);
+}
 const pstat = (t, cls = '') => { $('pstat').textContent = t; $('pstat').className = 'pstat ' + cls; };
 
 /* ④ 保存と印刷（Mac miniにつながっていないとき） */
@@ -1619,6 +1689,7 @@ $('saveImg').onclick = async () => { if (!finalURL) return; const {blob} = await
 $('savePdf').onclick = async () => { if (!finalURL) return; const b = $('savePdf'); b.disabled = true; try { hand(await makePdf(), cardName('pdf')); } finally { b.disabled = false; } };
 $('printBtn').onclick = async () => {
   if (!finalURL) return;
+  if (!PKEY && PRN) { printViaMac(); return; }
   if (!PKEY) { printHere(); return; }
   if (printed && !$('printBtn').dataset.sure) { $('printBtn').dataset.sure = 1; $('printBtn').textContent = 'もう1枚印刷する（もう一度押す）'; return; }
   delete $('printBtn').dataset.sure;
