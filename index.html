@@ -358,6 +358,7 @@ label.big{white-space:nowrap;letter-spacing:.06em}
     <button class="b" id="zfit">全体</button>
     <button class="b tgl" id="zpan" aria-pressed="false">✋ 動かす</button>
     <button class="b" id="zrot" aria-label="写真を右に90度回す">↻ 回す</button>
+    <button class="b" id="zdel" aria-label="この写真を消す">🗑 写真を消す</button>
   </div>
   <div class="pmode"><button class="b tgl pm" data-p="pick" aria-pressed="true">◯ 囲んで拾う</button><button class="b tgl pm" data-p="erase" aria-pressed="false">🧽 なぞって消す</button><button class="b undo" id="eUndo" hidden>↩ ひとつ戻す</button><button class="b undo" id="pUndo" hidden>↩ ひとつ戻す</button><span class="lab" id="pmHint">ことばを指でぐるっと囲むと拾えます。囲みをやめるときは ✕ を押します。2本指で広げると拡大</span></div>
   <p class="msg" id="msg"></p>
@@ -1485,6 +1486,26 @@ $('zrot').onclick = () => {
   P.img = c; P.pal = null; const t = P.btn.querySelector('img'); if (t) t.src = c.toDataURL('image/jpeg', 0.6);
   $('msg').textContent = ''; showPhoto(curPhoto);
 };
+/* 選んだ写真を消す（その写真から拾ったことばも消える）。2回押しで確定 */
+const livePh = () => photos.filter(P => !P.gone).length;
+$('zdel').onclick = () => {
+  const b = $('zdel'), P = photos[curPhoto]; if (!P || P.gone) return;
+  const n = items.filter(it => it.ph === curPhoto).length;
+  if (!b.dataset.sure) {
+    b.dataset.sure = 1; b.textContent = 'もう一度押すと消えます';
+    $('msg').textContent = n ? `この写真から拾ったことば${n}つも一緒に消えます。` : '';
+    setTimeout(() => { delete b.dataset.sure; b.textContent = '🗑 写真を消す'; }, 2500); return;
+  }
+  delete b.dataset.sure; b.textContent = '🗑 写真を消す'; $('msg').textContent = '';
+  const gone = curPhoto;
+  for (let i = items.length - 1; i >= 0; i--) if (items[i].ph === gone) { items[i].el.remove(); items.splice(i, 1); }
+  sel = -1; closeItem();
+  P.gone = true; P.img = null; P.btn.remove();
+  let nx = -1; for (let d = 1; d < photos.length && nx < 0; d++) { if (photos[gone + d] && !photos[gone + d].gone) nx = gone + d; else if (photos[gone - d] && !photos[gone - d].gone) nx = gone - d; }
+  if (nx >= 0) showPhoto(nx); else { curPhoto = -1; const c = $('ph'); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
+  refresh(); nextUI && nextUI();
+  if (nx < 0) goTo(1);
+};
 function addPhoto(src, label, onload) {
   const btn = document.createElement('button'); btn.className = 'th'; btn.setAttribute('aria-label', label);
   const im = new Image(); im.alt = ''; btn.append(im, Object.assign(document.createElement('span'), {hidden: true}));
@@ -1508,7 +1529,7 @@ function addFiles(list, go) {
 }
 ['cam', 'file', 'fileAdd'].forEach(id => $(id).addEventListener('change', e => { addFiles(e.target.files, id !== 'fileAdd'); e.target.value = ''; }));
 $('samples').onclick = () => {
-  if (!photos.length) PRESETS.forEach((p, n) => addPhoto(p.src, '見本' + (n + 1), i => { if (n === 0) showPhoto(i); }));
+  if (!livePh()) PRESETS.forEach((p, n) => addPhoto(p.src, '見本' + (n + 1), i => { if (n === 0) showPhoto(i); }));
   goTo(2);
 };
 
@@ -1517,7 +1538,7 @@ let scr = 0, savedAt = null, finalURL = '', printed = false;
 const NEXT = {1: null, 2: ['ことばを組んでみる →', () => items.length > 0], 3: ['できあがり →', () => stamps.length > 0]};
 function nextUI() {
   const n = NEXT[scr], bar = $('nextBar');
-  if (scr === 1) { bar.hidden = !photos.length; $('nextBtn').textContent = '拾う →'; $('nextBtn').disabled = false; return; }
+  if (scr === 1) { bar.hidden = !livePh(); $('nextBtn').textContent = '拾う →'; $('nextBtn').disabled = false; return; }
   bar.hidden = !n; if (!n) return;
   $('nextBtn').textContent = n[0]; $('nextBtn').disabled = !n[1]();
 }
@@ -1539,7 +1560,7 @@ function goTo(n, push = true) {
 }
 document.querySelectorAll('#steps li').forEach(li => li.onclick = () => { const k = +li.dataset.s; if (k !== scr) goTo(k); });
 window.addEventListener('popstate', e => goTo(e.state && typeof e.state.s === 'number' ? e.state.s : 0, false));
-$('start').onclick = () => goTo(photos.length ? 2 : 1);
+$('start').onclick = () => goTo(livePh() ? 2 : 1);
 $('goBack').onclick = () => goTo(Math.max(0, scr - 1));
 $('goHome').onclick = $('homeBtn').onclick = () => goTo(0);
 $('nextBtn').onclick = () => goTo(scr + 1);
