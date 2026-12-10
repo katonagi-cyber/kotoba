@@ -281,6 +281,13 @@ label.big{white-space:nowrap;letter-spacing:.06em}
 #card.dropok{outline:3px solid var(--ink);outline-offset:2px}
 #steps li{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #steps li:not(.on):active{opacity:.6}
+.erhint{display:none}
+#itemSheet .erhint{display:block;margin:6px 2px 0;font-size:12px;color:var(--sub,#666)}
+#itemSheet .erhint.sub{margin-top:2px;font-size:11px}
+.item .row.thick{display:none}
+#itemSheet .row.thick{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+#itemSheet .row.thick input{flex:1}
+#itemSheet .ermode{height:auto!important;flex-wrap:wrap;align-items:center}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になった言葉を、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -347,7 +354,7 @@ label.big{white-space:nowrap;letter-spacing:.06em}
     <button class="b tgl" id="zpan" aria-pressed="false">✋ 動かす</button>
     <button class="b" id="zrot" aria-label="写真を右に90度回す">↻ 回す</button>
   </div>
-  <div class="pmode"><button class="b tgl pm" data-p="pick" aria-pressed="true">選ぶ</button><button class="b tgl pm" data-p="erase" aria-pressed="false">消す</button><button class="b undo" id="eUndo" hidden>↩ ひとつ戻す</button><button class="b undo" id="pUndo" hidden>↩ ひとつ戻す</button><span class="lab" id="pmHint">言葉をぐるっと囲むと拾えます。2本指で広げると拡大できます</span></div>
+  <div class="pmode"><button class="b tgl pm" data-p="pick" aria-pressed="true">◯ 囲んで拾う</button><button class="b tgl pm" data-p="erase" aria-pressed="false">🧽 なぞって消す</button><button class="b undo" id="eUndo" hidden>↩ ひとつ戻す</button><button class="b undo" id="pUndo" hidden>↩ ひとつ戻す</button><span class="lab" id="pmHint">言葉を指でぐるっと囲むと拾えます。囲みをやめるときは ✕ を押します。2本指で広げると拡大</span></div>
   <p class="msg" id="msg"></p>
   <div class="scrapshead"><h2>拾った言葉<small id="count"></small></h2><span class="scraphint">タップで読み・消す</span><button class="lk" id="clear">ぜんぶ消す</button></div>
   <div class="scraps" id="scraps"></div>
@@ -504,6 +511,12 @@ function drawPhoto() {
     pctx.beginPath(); pctx.arc(c[0], c[1] - r * 0.6, r, 0, Math.PI * 2); pctx.fillStyle = '#EF2E32'; pctx.fill();
     pctx.fillStyle = '#fff'; pctx.font = `700 ${r * 1.2}px "Zen Kaku Gothic New", sans-serif`; pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
     pctx.fillText(String(i + 1), c[0], c[1] - r * 0.6);
+    // ✕ : この囲みを取り消す
+    const xs = it.lasso.map(p => p[0]), ys = it.lasso.map(p => p[1]), bx = Math.max(...xs), by = Math.min(...ys), xr = r * 0.95;
+    it._x = [bx, by, xr * 1.5];
+    pctx.beginPath(); pctx.arc(bx, by, xr, 0, Math.PI * 2); pctx.fillStyle = '#1d1d1d'; pctx.fill(); pctx.lineWidth = lw * 0.8; pctx.strokeStyle = '#fff'; pctx.stroke();
+    const d = xr * 0.42; pctx.beginPath(); pctx.moveTo(bx - d, by - d); pctx.lineTo(bx + d, by + d); pctx.moveTo(bx + d, by - d); pctx.lineTo(bx - d, by + d);
+    pctx.lineWidth = lw * 0.9; pctx.lineCap = 'round'; pctx.strokeStyle = '#fff'; pctx.stroke();
   });
   if (drawing && drawing.length > 1) {
     path(drawing); pctx.lineCap = 'round'; pctx.lineJoin = 'round';
@@ -557,7 +570,10 @@ ph.addEventListener('pointerdown', e => {
   if (ptrs.size > 2) return;
   if (panMode || spaceDown || e.button === 1) { pan = {p: wpt(e), x0: vx, y0: vy}; return; }
   if (pmode === 'erase') { eraseStart(e); return; }
-  const [x, y] = toImg(e); drawing = [[x, y]]; drawPhoto();
+  const [x, y] = toImg(e);
+  const hit = items.find(it => it.ph === curPhoto && it._x && Math.hypot(x - it._x[0], y - it._x[1]) <= it._x[2]);
+  if (hit) { ptrs.delete(e.pointerId); hit.el.querySelector('.del').click(); return; }
+  drawing = [[x, y]]; drawPhoto();
 });
 ph.addEventListener('pointermove', e => {
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, wpt(e));
@@ -676,7 +692,7 @@ function mask(it) {
     sizes.push(n); touch.push(t);
   }
   const big = Math.max(1, ...sizes.filter((_, i) => !touch[i] || !it.dropCut));
-  const keep = sizes.map((n, i) => (!it.dropCut || !touch[i]) && n >= Math.max(10, big * 0.015));
+  const kf = Math.min(1.4, Math.max(0.3, it.k)), keep = sizes.map((n, i) => (!it.dropCut || !touch[i]) && n >= Math.max(5 * kf, big * 0.006 * kf));
   const near = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) if (lab[i] >= 0 && keep[lab[i]]) {
     near[i] = 1; if (i % W) near[i - 1] = 1; if (i % W < W - 1) near[i + 1] = 1; if (i >= W) near[i - W] = 1; if (i < W * H - W) near[i + W] = 1;
@@ -716,24 +732,26 @@ function buildItem(it) {
   el.innerHTML = `<div class="top"><span class="num"></span><input type="text" placeholder="読み（なくても大丈夫）" aria-label="ことば"><button class="b del" aria-label="この言葉を消す">この言葉をすてる</button></div>
   <div class="erwrap"><canvas class="c2" aria-label="抜き出した文字。なぞると消える。2本指で拡大"></canvas>
     <div class="ezb"><button class="zb ezin" aria-label="拡大">＋</button><button class="zb ezout" aria-label="縮小">−</button><button class="zb ezfit" aria-label="全体">⤢</button></div></div>
-  <div class="bar ermode"><button class="b tgl erm" data-m="erase" aria-pressed="true">消す</button><button class="b tgl erm" data-m="restore" aria-pressed="false">消しすぎを戻す</button><button class="b uner">ぜんぶもどす</button></div>
+  <div class="bar ermode"><button class="b tgl erm" data-m="erase" aria-pressed="true">🧽 消しゴム</button><button class="b tgl erm" data-m="restore" aria-pressed="false">🖌 消した所を戻す</button><button class="b uner">最初に戻す</button></div>
+  <p class="erhint">赤い丸で、いらない所をなぞると消えます</p>
+  <div class="row thick"><span>文字の太さ</span>細<input type="range" class="kk" min="0.4" max="1.8" step="0.02" aria-label="文字の太さ">太</div>
+  <p class="erhint sub">点が消えるときは「太」へ、文字の中が埋まるときは「細」へ</p>
   <details class="more"><summary>向き・場所</summary>
   <div class="pair" hidden><div><canvas class="c1" aria-label="囲んだところ"></canvas></div></div>
   <div class="row" hidden><span>ペンの太さ</span>細<input type="range" class="ers" min="1" max="14" step="0.5" aria-label="消しゴムの太さ">太</div>
   <div class="row"><span>場所</span><input type="text" class="place" placeholder="例：駅前の八百屋" aria-label="拾った場所のメモ"></div>
   <div class="row"><span>向き</span><button class="b l90" aria-label="左に90度">↺ 左へ</button><input hidden type="range" class="ang" min="-180" max="180" step="1" aria-label="傾き"><button class="b r90" aria-label="右に90度">↻ 右へ</button></div>
-  <div class="row" hidden><span>拾い方</span>太く<input type="range" class="kk" min="0.4" max="1.8" step="0.02" aria-label="文字の拾い方">細く</div>
   <label class="chk" hidden><input type="checkbox" class="cut">囲みの線にかかった部分を消す</label></details>`;
   const q = s => el.querySelector(s);
   q('.place').value = it.place || ''; q('.place').addEventListener('input', e => { it.place = e.target.value; });
-  q('input[type=text]').value = it.word; q('.ang').value = it.angle; q('.kk').value = it.k; q('.ers').value = it.er;
+  q('input[type=text]').value = it.word; q('.ang').value = it.angle; q('.kk').value = 2.2 - it.k; q('.ers').value = it.er;
   q('.ers').addEventListener('input', e => { it.er = ER = +e.target.value; }); q('.cut').checked = it.dropCut;
   q('input[type=text]').addEventListener('input', e => { it.word = e.target.value; paper(); });
   const redo = () => { extract(it); paint(it); paper(); };
   q('.ang').addEventListener('input', e => { it.angle = +e.target.value; redo(); });
   q('.l90').onclick = () => { it.angle = ((it.angle - 90 + 540) % 360) - 180; q('.ang').value = it.angle; redo(); };
   q('.r90').onclick = () => { it.angle = ((it.angle + 90 + 540) % 360) - 180; q('.ang').value = it.angle; redo(); };
-  q('.kk').addEventListener('input', e => { it.k = +e.target.value; mask(it); paint(it); paper(); });
+  q('.kk').addEventListener('input', e => { it.k = 2.2 - e.target.value; mask(it); paint(it); }); q('.kk').addEventListener('change', () => paper());
   q('.cut').addEventListener('change', e => { it.dropCut = e.target.checked; mask(it); paint(it); paper(); });
   q('.uner').onclick = () => { it.erase.fill(0); mask(it); paint(it); paper(); };
   const c2 = q('.c2'); let er = null;
@@ -755,7 +773,7 @@ function buildItem(it) {
   const ezoom = (f, cx, cy) => { const ox = c2.offsetLeft, oy = c2.offsetTop; if (cx == null) { cx = ew.clientWidth / 2; cy = ew.clientHeight / 2; }
     const nz = Math.min(10, Math.max(1, ev.z * f)); ev.x = (cx - ox) - ((cx - ox) - ev.x) * nz / ev.z; ev.y = (cy - oy) - ((cy - oy) - ev.y) * nz / ev.z; ev.z = nz; eview(); };
   q('.ezin').onclick = () => ezoom(1.6); q('.ezout').onclick = () => ezoom(1 / 1.6); q('.ezfit').onclick = () => { ev.z = 1; eview(); };
-  el.querySelectorAll('.erm').forEach(b => b.onclick = () => { mode = b.dataset.m; el.querySelectorAll('.erm').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  el.querySelectorAll('.erm').forEach(b => b.onclick = () => { mode = b.dataset.m; el.querySelectorAll('.erm').forEach(x => x.setAttribute('aria-pressed', x === b)); q('.erhint').textContent = mode === 'erase' ? '赤い丸で、いらない所をなぞると消えます' : '緑の丸で、消しすぎた所をなぞると戻ります'; });
   const wpt2 = e => { const r = ew.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   ew.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = wpt2(e); if (e.ctrlKey) ezoom(Math.exp(-e.deltaY * 0.01), x, y); else if (ev.z > 1) { ev.x -= e.deltaX; ev.y -= e.deltaY; eview(); } }, {passive: false});
   const unrub = (a, b) => {   // bring back what was erased, within the pen
@@ -1580,7 +1598,7 @@ const _refreshP = refresh; refresh = function () { _refreshP(); const b = $('pUn
 $('eUndo').onclick = () => { const u = eUndo.pop(); if (!u) return; u.forEach(q => { q.it.erase.set(q.erase); q.it.alpha.set(q.alpha); q.it.ver = (q.it.ver || 0) + 1; paint(q.it); }); paper(); $('eUndo').hidden = !eUndo.length; drawPhoto(); };
 document.querySelectorAll('.pm').forEach(b => b.onclick = () => {
   pmode = b.dataset.p; document.querySelectorAll('.pm').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('pmHint').textContent = pmode === 'pick' ? '言葉をぐるっと囲むと拾えます。2本指で広げると拡大できます' : 'いらないところを指でなぞると消えます。2本指で広げると拡大できます';
+  $('pmHint').textContent = pmode === 'pick' ? '言葉を指でぐるっと囲むと拾えます。囲みをやめるときは ✕ を押します。2本指で広げると拡大' : '拾った文字の、いらない線や点を指でなぞると消えます。2本指で広げると拡大';
   $('eUndo').hidden = pmode !== 'erase' || !eUndo.length; $('pUndo').hidden = pmode !== 'pick' || !items.length; drawPhoto();
 });
 
