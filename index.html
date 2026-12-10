@@ -279,6 +279,8 @@ label.big{white-space:nowrap;letter-spacing:.06em}
 #s3 .stamp{touch-action:none}
 .ghost{position:fixed;transform:translate(-50%,-50%);pointer-events:none;z-index:50;opacity:.85;filter:drop-shadow(0 4px 8px #0004)}
 #card.dropok{outline:3px solid var(--ink);outline-offset:2px}
+#steps li{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#steps li:not(.on):active{opacity:.6}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になった言葉を、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -1502,6 +1504,7 @@ function goTo(n, push = true) {
   if (n === 4) finish();
   nextUI();
 }
+document.querySelectorAll('#steps li').forEach(li => li.onclick = () => { const k = +li.dataset.s; if (k !== scr) goTo(k); });
 window.addEventListener('popstate', e => goTo(e.state && typeof e.state.s === 'number' ? e.state.s : 0, false));
 $('start').onclick = () => goTo(photos.length ? 2 : 1);
 $('goBack').onclick = () => goTo(Math.max(0, scr - 1));
