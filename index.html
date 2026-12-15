@@ -314,6 +314,30 @@ body[data-s="3"].sheeton{padding-bottom:42svh!important}
 .sv.wip::after{content:none}
 body[data-s="2"] .toast{bottom:auto;top:84px}
 .sv.wip .wipdel{font-size:11px;color:var(--sub);background:none;border:none;text-decoration:underline;padding:4px 0;min-height:28px;cursor:pointer}
+/* C: 読みの入力欄を1行まるごと、③のカードを大きく */
+#itemSheet .item .top{flex-wrap:wrap;row-gap:8px}
+#itemSheet .item .top input[type=text]{flex:1 1 200px;font-size:16px;min-height:44px;padding:8px 10px}
+#itemSheet .item .top .del{margin-left:auto;flex:0 0 auto}
+#itemSheet .row input.place{font-size:16px;min-height:40px}
+body[data-s="3"] .pickhead .sub{font-size:13px!important;line-height:1.6!important;margin-top:4px!important}
+body[data-s="3"] #card{width:min(100%,420px,calc((100dvh - 270px) * .6757));min-width:240px}
+body[data-s="3"] #card.land{width:min(100%,560px)}
+/* B: はじめての案内・実験の記録 */
+.intro{position:fixed;inset:0;z-index:70;background:#0007;display:grid;place-items:center;padding:20px}
+.intro .ibox{background:#fff;max-width:360px;width:100%;padding:26px 22px 18px;border-radius:6px;text-align:left}
+.intro .ino{font-size:12px;letter-spacing:.15em;color:var(--sub,#666)}
+.intro h3{font-size:20px;margin:6px 0 10px}
+.intro p{font-size:14px;line-height:1.8;margin:0 0 8px}
+.intro .idots{display:flex;gap:6px;justify-content:center;margin:14px 0 10px}
+.intro .idots i{width:7px;height:7px;border-radius:50%;background:#ddd}.intro .idots i.on{background:var(--ink,#222)}
+.intro .ibar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.intro .ibar .cta{margin:0;min-width:140px}
+.study{margin:22px auto 0;max-width:420px;font-size:13px;color:var(--sub,#666);text-align:left}
+.study summary{cursor:pointer;text-align:center}
+.study .row{display:flex;gap:8px;align-items:center;margin:10px 0}
+.study input{font-size:16px;flex:1;min-width:0;padding:6px 8px;border:1px solid var(--hair,#ccc);border-radius:4px}
+.study .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.homefoot .lk{display:block;margin:0 auto 10px}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -344,9 +368,19 @@ body[data-s="2"] .toast{bottom:auto;top:84px}
     <div class="saved" id="saved"></div>
     <textarea class="txt" id="ctext" readonly hidden aria-label="書き出したテキスト"></textarea>
   </div>
-  <div class="homefoot"><button class="b" id="qrBtn">このアプリのQRコード</button></div>
+  <div class="homefoot"><button class="lk" id="howBtn">使いかたを見る</button><button class="b" id="qrBtn">このアプリのQRコード</button>
+    <details class="study" id="study"><summary>実験の記録</summary>
+      <p>このアプリでの操作（開いた日時、拾ったことばとその読み・場所のメモ、カードに使ったかどうか、画面ごとの時間など）を、この端末の中だけに記録しています。写真そのものは記録に入りません。</p>
+      <div class="row"><span>参加者ID</span><input type="text" id="pid" placeholder="例：P03" aria-label="参加者ID"></div>
+      <div class="bar"><button class="b" id="logOut">記録を書き出す（JSON）</button><button class="b" id="logClr">記録を消す</button></div>
+      <p class="lab" id="logN"></p>
+    </details></div>
   <div class="skinpick" hidden><div class="bgm" id="skinPick"></div></div>
 </section>
+<div class="intro" id="intro" hidden role="dialog" aria-modal="true" aria-label="使いかた"><div class="ibox">
+  <p class="ino" id="iNo"></p><h3 id="iTtl"></h3><div id="iBody"></div>
+  <div class="idots" id="iDots"></div>
+  <div class="ibar"><button class="lk" id="iSkip">とばす</button><button class="cta" id="iNext">次へ</button></div></div></div>
 <div id="printSheet" aria-hidden="true"><img id="printImg" alt=""></div>
 <div class="modal" id="svModal" hidden><div class="svbox" id="svBox"></div></div>
 <div class="modal" id="qrModal" hidden><div class="mbox"><p class="mt">スマホのカメラで読みこむと、このアプリが開きます</p><div id="qrBox"></div><p class="lab" id="qrUrl"></p><button class="b" id="qrClose">とじる</button></div></div>
@@ -392,7 +426,7 @@ body[data-s="2"] .toast{bottom:auto;top:84px}
 
 <!-- ③ 組む -->
 <section class="scr" id="s3" hidden>
-  <div class="pickhead"><h2 class="ttl"><span class="sn">3</span>カードを組む</h2><p class="sub">紙片をカードの上まで<b>ドラッグ</b>して置きます（タップでも置けます）。置いたことばをタップすると、大きさ・複製・削除ができます。</p></div>
+  <div class="pickhead"><h2 class="ttl"><span class="sn">3</span>カードを組む</h2><p class="sub">紙片をカードへ<b>ドラッグ</b>して置きます（タップでも置けます）。置いたことばをタップすると、大きさ・複製・削除ができます。</p></div>
   <div class="paper" id="paper"></div>
   <div class="postwrap">
     <div class="cardcol">
@@ -1954,11 +1988,81 @@ async function renderWip() {
 }
 const _renderSavedW = renderSaved; renderSaved = function () { _renderSavedW(); renderWip(); };
 
+/* ---------------- B: 実験の記録（端末の中だけ。写真と文字は入れない） ---------------- */
+const LKEY = 'kotoba-log-v1', LMAX = 20000;
+let LOG = []; try { LOG = JSON.parse(localStorage.getItem(LKEY) || '[]'); } catch (e) { LOG = []; }
+const SID = Date.now().toString(36);
+let lT = 0;
+function lsave() { clearTimeout(lT); lT = setTimeout(() => { try { if (LOG.length > LMAX) LOG = LOG.slice(-LMAX); localStorage.setItem(LKEY, JSON.stringify(LOG)); } catch (e) {} }, 400); }
+function logE(ev, d) { const e = Object.assign({t: Date.now(), sid: SID, s: typeof scr === 'number' ? scr : 0, ev}, d || {}); LOG.push(e); lsave(); }
+logE('open', {standalone: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches), w: innerWidth, h: innerHeight});
+const _goToL = goTo; goTo = function (n, push) { const from = scr; _goToL(n, push); if (scr !== from) logE('screen', {from, to: scr}); };
+const _addItemL = addItem; addItem = function (ph, lasso, word, dc) { _addItemL(ph, lasso, word, dc); logE('pick', {ph, n: items.length}); };
+const _eraseEndL = eraseEnd; eraseEnd = function () { const hit = erasing && erasing.hit.size; _eraseEndL(); if (hit) logE('erase', {where: 'photo'}); };
+['cam', 'file', 'fileAdd'].forEach(id => $(id).addEventListener('change', e => { const fs = [...(e.target.files || [])];
+  if (fs.length) logE('photo', {src: id === 'cam' ? 'camera' : id === 'file' ? 'library' : 'add', n: fs.length, taken: fs.map(f => f.lastModified || 0)}); }, true));
+$('samples').addEventListener('click', () => logE('photo', {src: 'sample'}), true);
+const _finishL = finish; finish = function () { _finishL(); logE('done', {words: items.length, placed: stamps.length, bg: bgMode, shape: cutShape, mark: !!index,
+  list: items.map((it, i) => ({i, yomi: it.word || '', place: it.place || '', ph: it.ph, used: stamps.filter(st => st.it === it).length}))}); };
+$('ctitle').addEventListener('change', e => logE('title', {has: !!e.target.value.trim()}));
+// 読み・場所は「入れたかどうか」と文字数だけ
+document.addEventListener('change', e => { const el = e.target; if (!el.closest || !el.closest('#list')) return;
+  const it = items.find(x => x.el && x.el.contains(el)), i = items.indexOf(it);
+  if (el.classList.contains('place')) logE('place', {i, text: el.value.trim()}); else if (el.type === 'text') logE('yomi', {i, text: el.value.trim()}); }, true);
+document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('#list .del'); if (!d) return; const it = items.find(x => x.el && x.el.contains(d)); logE('discard', {i: items.indexOf(it), yomi: it ? it.word || '' : ''}); }, true);
+// ボタンの操作は名前だけ（どの画面で何を押したか）
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button,[data-t],[data-m],[data-p],label.big,.sv'); if (!b || b.closest('#study,#intro')) return;
+  const name = b.id || (b.dataset.t && 'tab:' + b.dataset.t) || (b.dataset.m && 'mode:' + b.dataset.m) || (b.dataset.p && 'pmode:' + b.dataset.p) || (b.dataset.k && 'k:' + b.dataset.k) || b.className.split(' ')[0];
+  logE('tap', {b: name}); }, true);
+let hidT = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hidT = Date.now(); logE('hide'); } else { logE('show', {away: hidT ? Math.round((Date.now() - hidT) / 1000) : 0}); } });
+window.addEventListener('pagehide', () => { logE('close'); try { localStorage.setItem(LKEY, JSON.stringify(LOG)); } catch (e) {} });
+function logSummary() {
+  const per = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0}, days = new Set(), cnt = k => LOG.filter(e => e.ev === k).length;
+  let last = null;
+  LOG.forEach(e => { days.add(new Date(e.t).toLocaleDateString('sv'));
+    if (last && last.sid === e.sid && !last.away) { const dt = Math.min(e.t - last.t, 10 * 60 * 1000); per[last.s] = (per[last.s] || 0) + dt; }
+    last = {t: e.t, sid: e.sid, s: e.ev === 'screen' ? e.to : e.s, away: e.ev === 'hide' || e.ev === 'close'}; });
+  Object.keys(per).forEach(k => per[k] = Math.round(per[k] / 1000));
+  return {days_used: days.size, opens: cnt('open'), photos: LOG.filter(e => e.ev === 'photo').reduce((a, e) => a + (e.n || 1), 0), words_picked: cnt('pick'),
+    erase_strokes: cnt('erase'), cards_done: cnt('done'), wip_resumes: LOG.filter(e => e.ev === 'tap' && e.b === 'sv').length, seconds_on_screen: per};
+}
+function logUI() { $('logN').textContent = `いま ${LOG.length} 件の記録があります（${logSummary().days_used} 日分）`; }
+try { $('pid').value = localStorage.getItem('kotoba-pid') || ''; } catch (e) {}
+$('pid').addEventListener('input', e => { try { localStorage.setItem('kotoba-pid', e.target.value.trim()); } catch (x) {} });
+$('study').addEventListener('toggle', logUI);
+$('logOut').onclick = () => {
+  const pid = ($('pid').value || '').trim(), d = new Date(), z = n => String(n).padStart(2, '0');
+  const out = {app: 'kotoba', format: 1, participant: pid, exported_at: d.toISOString(), device: {ua: navigator.userAgent, w: screen.width, h: screen.height},
+    summary: logSummary(), events: LOG};
+  hand(new Blob([JSON.stringify(out, null, 1)], {type: 'application/json'}), `kotoba-log_${pid || 'noid'}_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.json`);
+};
+$('logClr').onclick = () => { const b = $('logClr'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'ほんとうに消す（もう一度押す）'; setTimeout(() => { delete b.dataset.sure; b.textContent = '記録を消す'; }, 4000); return; }
+  LOG = []; try { localStorage.removeItem(LKEY); } catch (e) {} delete b.dataset.sure; b.textContent = '記録を消す'; logUI(); };
+
+/* ---------------- B: はじめて開いたときの案内 ---------------- */
+const INTRO = [
+  ['ことばを拾う', '<p>街で見かけた看板や値札、張り紙のことばを、写真から指で囲んで拾い、小さなカードにして持ち帰るアプリです。</p>'],
+  ['1　撮る', '<p>気になることばが写るように、写真を撮るか、写真フォルダから選びます。1回に何枚でも足せます。</p>'],
+  ['2　拾う', '<p>写真の上で、ことばを指で<b>ぐるっと</b>囲みます。拾ったことばはタップすると、読みや拾った場所のメモを足したり、いらない線を消したりできます。</p><p>拾うだけで終わっても大丈夫です。</p>'],
+  ['3　組む・4　完成', '<p>拾ったことばをカードの上に置いて、背景の色や形を選びます。できあがったら画像やPDFで保存したり、印刷したりできます。</p>'],
+  ['途中でやめても大丈夫', '<p>作業はその都度この端末に残ります。ホームの「これまでの採集」にある「つくりかけ」から、続きに戻れます。</p><p><b>ホーム画面に追加</b>しておくと、アプリのように開けて、記録も消えにくくなります。iPhoneは Safari の共有ボタン →「ホーム画面に追加」です。</p>']];
+let iAt = 0;
+function introShow(i) { iAt = i; const [t, h] = INTRO[i]; $('iNo').textContent = `${i + 1} / ${INTRO.length}`; $('iTtl').textContent = t; $('iBody').innerHTML = h;
+  $('iDots').innerHTML = INTRO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join(''); $('iNext').textContent = i === INTRO.length - 1 ? 'はじめる' : '次へ';
+  $('iSkip').hidden = i === INTRO.length - 1; $('intro').hidden = false; }
+function introEnd(how) { $('intro').hidden = true; try { localStorage.setItem('kotoba-intro1', '1'); } catch (e) {} logE('intro', {how, at: iAt}); }
+$('iNext').onclick = () => iAt < INTRO.length - 1 ? introShow(iAt + 1) : introEnd('done');
+$('iSkip').onclick = () => introEnd('skip');
+$('howBtn').onclick = () => introShow(0);
+
 const ready = document.fonts ? document.fonts.load('700 30px "Zen Kaku Gothic New"').catch(() => 0) : Promise.resolve();
 ready.finally(async () => {
   await cLoad(); refresh(); renderSaved(); goTo(0, false);
   let open = null; try { open = sessionStorage.getItem('kotoba-open'); sessionStorage.removeItem('kotoba-open'); } catch (e) {}
   if (open) { const r = await wGet(+open); if (r) wRestore(r); }
+  let seen = null; try { seen = localStorage.getItem('kotoba-intro1'); } catch (e) {}
+  if (!seen && !open) introShow(0);
 });
 }
 </script>
