@@ -300,6 +300,20 @@ label.big{white-space:nowrap;letter-spacing:.06em}
 .phx.sure{background:var(--red);border-color:var(--red);color:#fff}
 #pmHint::before{left:var(--ax,28px)}
 .ic{width:15px;height:15px;vertical-align:-2px;margin-right:5px}
+
+/* ---- 実験向けの操作性（2026-12） ---- */
+/* ② 写真の下の操作（拡大・回す・囲む/消す）が、最初の画面で「次へ」に隠れないように */
+body[data-s="2"] #ph{max-height:max(220px,calc(100svh - 440px))}
+/* ③ 背景・文字の色を選ぶあいだも、カードが見えるように：設定は下から出るシートに */
+body[data-s="3"] #toolSheet:not([hidden]){position:fixed;left:0;right:0;bottom:0;z-index:8;max-height:40svh;overflow:auto;margin:0;padding:10px 18px max(16px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--hair);box-shadow:0 -6px 18px #0002}
+body[data-s="3"].sheeton{padding-bottom:42svh!important}
+/* これまでの採集：つくりかけ（途中で閉じても、ここから戻れる） */
+.sv.wip .wipbox{border:1.5px dashed var(--ink);border-radius:2px;aspect-ratio:100/148;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:10px;background:#fbfaf6;overflow:hidden}
+.sv.wip .wipbox img{max-width:90%;max-height:26px;display:block}
+.sv.wip .wipbox .go{margin-top:6px;font-size:12px;font-weight:700;letter-spacing:.08em;border-bottom:1px solid}
+.sv.wip::after{content:none}
+body[data-s="2"] .toast{bottom:auto;top:84px}
+.sv.wip .wipdel{font-size:11px;color:var(--sub);background:none;border:none;text-decoration:underline;padding:4px 0;min-height:28px;cursor:pointer}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -1407,7 +1421,11 @@ $('clear').onclick = () => { if (!items.length) return; if (!$('clear').dataset.
 
 /* ---------------- collection: kept in this browser + plain text ---------------- */
 const CKEY = 'kotoba-collections-v1';
-const loadC = () => { try { return JSON.parse(localStorage.getItem(CKEY)) || []; } catch (e) { return []; } };
+/* 採集はIndexedDBに置く（localStorageは5MBほどで、写真入りだと2週間分は入らない）。前の版のlocalStorageの分は最初に一度だけ移す */
+let CC = null;
+const legacyC = () => { try { return JSON.parse(localStorage.getItem(CKEY)) || []; } catch (e) { return []; } };
+const loadC = () => CC || (CC = legacyC());
+function saveC(all) { CC = all; cPut(all); }
 const stamp2 = d => { const t = new Date(d), z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}`; };
 function asText(c) {
   const head = [`題：${c.title || '（題なし）'}`, `日時：${stamp2(c.at)}`, ''];
@@ -1446,7 +1464,7 @@ function openSaved(ci) {
   const bar = document.createElement('div'); bar.className = 'svbar';
   const cp = document.createElement('button'); cp.className = 'b'; cp.textContent = 'テキストをコピー'; cp.onclick = () => copyText(asText(c), cp);
   const del = document.createElement('button'); del.className = 'b'; del.textContent = 'この採集を消す';
-  del.onclick = () => { if (del.dataset.sure) { const all = loadC(); all.splice(ci, 1); try { localStorage.setItem(CKEY, JSON.stringify(all)); } catch (e) {} $('svModal').hidden = true; renderSaved(); } else { del.dataset.sure = 1; del.textContent = 'もう一度押すと消えます'; } };
+  del.onclick = () => { if (del.dataset.sure) { const all = loadC(); all.splice(ci, 1); try { saveC(all); } catch (e) {} $('svModal').hidden = true; renderSaved(); } else { del.dataset.sure = 1; del.textContent = 'もう一度押すと消えます'; } };
   bar.append(cp, del); b.append(bar);
   $('svModal').hidden = false; b.scrollTop = 0;
 }
@@ -1467,7 +1485,7 @@ function renderSaved() {
     const cp = document.createElement('button'); cp.className = 'b'; cp.textContent = 'テキストをコピー';
     cp.onclick = () => copyText(asText(c), cp);
     const del = document.createElement('button'); del.className = 'b'; del.textContent = '消す';
-    del.onclick = () => { if (del.dataset.sure) { const all = loadC(); all.splice(ci, 1); try { localStorage.setItem(CKEY, JSON.stringify(all)); } catch (e) {} renderSaved(); } else { del.dataset.sure = 1; del.textContent = 'もう一度押すと消えます'; } };
+    del.onclick = () => { if (del.dataset.sure) { const all = loadC(); all.splice(ci, 1); try { saveC(all); } catch (e) {} renderSaved(); } else { del.dataset.sure = 1; del.textContent = 'もう一度押すと消えます'; } };
     bar.append(cp, del); el.append(h, d, ws, bar); el.tabIndex = 0; el.setAttribute('role', 'button'); el.onclick = () => openSaved(ci); w.append(el);
   });
 }
@@ -1610,11 +1628,11 @@ function finish() {
   const c = current(); clean = true; _drawCard(); c.card = shrink(card, 1480, 'image/jpeg'); clean = false; _drawCard();
   c.photos = [...new Set(items.map(it => it.ph))].map(k => photos[k] && photos[k].img ? shrink(photos[k].img, 520, 'image/jpeg') : '').filter(Boolean);
   const all = loadC(); c.id = Date.now(); all.unshift(c); savedAt = c.id;
-  try { localStorage.setItem(CKEY, JSON.stringify(all)); } catch (e) { try { c.photos = []; c.card = shrink(card, 700, 'image/jpeg'); localStorage.setItem(CKEY, JSON.stringify(all)); } catch (e2) { try { c.words.forEach(w => w.img = ''); localStorage.setItem(CKEY, JSON.stringify(all)); } catch (e3) {} } }
+  try { saveC(all); } catch (e) { try { c.photos = []; c.card = shrink(card, 700, 'image/jpeg'); saveC(all); } catch (e2) { try { c.words.forEach(w => w.img = ''); saveC(all); } catch (e3) {} } }
 }
 function saveTitle() {
   if (savedAt == null) return; const all = loadC(), c = all.find(x => x.id === savedAt); if (!c) return;
-  c.title = $('ctitle').value.trim(); try { localStorage.setItem(CKEY, JSON.stringify(all)); } catch (e) {}
+  c.title = $('ctitle').value.trim(); try { saveC(all); } catch (e) {}
 }
 
 const skinUI = () => document.querySelectorAll('#skinPick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === (document.documentElement.dataset.skin || 'plain')));
@@ -1792,8 +1810,156 @@ $('printBtn').onclick = async () => {
   $('printBtn').disabled = false; $('printBtn').textContent = 'もう1枚印刷する';
 };
 
+
+/* ---------------- つくりかけ：その都度この端末に残し、「これまでの採集」から続きに戻る ----------------
+   中断のための操作はない。閉じても、写真・拾ったことば（消しゴムの跡も）・カードの組み途中が残る。
+   日付が変わっても、その日のつくりかけとして棚に並ぶ。できあがりまで進むと、棚には採集として並ぶ。 */
+const WDB = 'kotoba-work', z2 = n => String(n).padStart(2, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${z2(d.getMonth() + 1)}-${z2(d.getDate())}`;
+let workId = null, wRestoring = false, wTouched = false, wT = 0, wdbp = null;
+function wdb() {
+  if (!wdbp) wdbp = new Promise((res, rej) => { try { const r = indexedDB.open(WDB, 2); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('works')) d.createObjectStore('works', {keyPath: 'id'}); if (!d.objectStoreNames.contains('coll')) d.createObjectStore('coll'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+  return wdbp;
+}
+const wtx = (mode, fn) => wdb().then(d => new Promise((res, rej) => { const t = d.transaction('works', mode), q = fn(t.objectStore('works')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+const wAll = () => wtx('readonly', st => st.getAll()).then(a => (a || []).sort((x, y) => y.updated - x.updated)).catch(() => []);
+const wGet = id => wtx('readonly', st => st.get(id)).catch(() => null);
+const wPut = r => wtx('readwrite', st => st.put(r));
+const ctx2 = (mode, fn) => wdb().then(d => new Promise((res, rej) => { const t = d.transaction('coll', mode), q = fn(t.objectStore('coll')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+function cPut(all) { ctx2('readwrite', st => st.put(all, 'all')).catch(() => { try { localStorage.setItem(CKEY, JSON.stringify(all)); } catch (e) {} }); }
+async function cLoad() {
+  let v = null; try { v = await ctx2('readonly', st => st.get('all')); } catch (e) { return; }
+  if (Array.isArray(v)) { CC = v; return; }
+  CC = legacyC(); if (CC.length) cPut(CC);          // 前の版からの引っ越し
+}
+// 2週間ふだん使いしても消されにくいように（ホーム画面に追加したアプリでは特に効く）
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+const wDel = id => wtx('readwrite', st => st.delete(id)).catch(() => 0);
+const toBlob = (src, type = 'image/jpeg', q = 0.88) => new Promise(res => { const c = document.createElement('canvas'); c.width = src.width || src.naturalWidth; c.height = src.height || src.naturalHeight; c.getContext('2d').drawImage(src, 0, 0); c.toBlob(res, type, q); });
+function eraseURL(it) {
+  if (it._eVer === it.ver) return it._eImg;
+  it._eVer = it.ver; if (!it.erase || !it.erase.some(v => v > 0)) return it._eImg = null;
+  const {W, H} = it.crop, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), id = x.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) { const v = it.erase[i] * 255; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
+  x.putImageData(id, 0, 0); return it._eImg = c.toDataURL('image/png');
+}
+function wThumb(it) {
+  if (it._tVer === it.ver && it._tImg) return it._tImg;
+  if (it.stampVer !== it.ver) { it.stamp = srcOf(it); it.stampVer = it.ver; it.tints = {}; it.segs = null; }
+  it._tVer = it.ver; return it._tImg = shrink(it.stamp, 240);
+}
+async function wSnapshot() {
+  const ph = [];
+  for (const P of photos) {
+    if (P.gone || !P.img) { ph.push(null); continue; }
+    if (P._bSrc !== P.img) { P._blob = await toBlob(P.img); P._bSrc = P.img; }
+    ph.push({name: P.name, blob: P._blob});
+  }
+  return {id: workId, date: dayKey(new Date(workId)), updated: Date.now(), scr, done: scr === 4, title: $('ctitle').value.trim(), photos: ph,
+    items: items.map(it => ({ph: it.ph, lasso: it.lasso, angle: it.angle, k: it.k, dropCut: it.dropCut, word: it.word || '', place: it.place || '', er: it.er, erase: eraseURL(it), img: wThumb(it)})),
+    card: {land: $('land').checked, cutShape, cutM, cutPrint: $('cutPrint').checked, bgMode, bgSeed, bgSoft, bgIdx, cardMode: cardMode.slice(), cardIdx: cardIdx.slice(), pattern,
+      stamps: stamps.map(st => ({i: items.indexOf(st.it), x: st.x, y: st.y, s: st.s, r: st.r, ink: st.ink})), index: index ? {si: stamps.indexOf(index.st), seg: index.seg} : null}};
+}
+function wQueue(now) {
+  if (wRestoring || !wTouched) return;
+  clearTimeout(wT); wT = setTimeout(wSave, now ? 0 : 800);
+}
+async function wPrune() {      // できあがった採集は棚に残るので、つくりかけの控え（写真入り）は最新の1件だけ持つ
+  const all = await wAll(); let kept = false;
+  for (const r of all) if (r.done && r.id !== workId) { if (kept) await wDel(r.id); kept = true; }
+}
+async function wSave() {
+  if (wRestoring) return;
+  if (!livePh() && !items.length) { if (workId) { await wDel(workId); workId = null; } return; }
+  if (!workId) workId = Date.now();
+  try { const r = await wSnapshot(); await wPut(r); if (r.done) wPrune(); } catch (e) { /* 保存できない設定のブラウザでは、ただ残らないだけ */ }
+}
+['pointerup', 'change', 'input', 'click'].forEach(ev => document.addEventListener(ev, e => {
+  if (wRestoring || scr === 0 || (e.target.closest && e.target.closest('#s0'))) return;
+  wTouched = true; wQueue();
+}, true));
+const wNow = () => { if (wTouched && !wRestoring && scr !== 0) { clearTimeout(wT); wSave(); } };
+addEventListener('pagehide', wNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) wNow(); });
+const _goToW = goTo; goTo = function (n, push) { const t = document.querySelector('.toast'); if (t) t.classList.remove('on'); _goToW(n, push); if (wTouched) wQueue(true); };
+const _addItemW = addItem; addItem = function (...a) { _addItemW(...a); if (!wRestoring) toast(`拾いました（${items.length}こ目）`); };
+const _nextUIW = nextUI; nextUI = function () { _nextUIW(); if (scr === 2 && items.length) $('nextBtn').textContent = `ことばを組んでみる（${items.length}こ） →`; };
+const _openToolW = openTool; openTool = function (t) { _openToolW(t); if (t && scr === 3) requestAnimationFrame(() => { const r = $('cardStage').getBoundingClientRect(), top = ($('top').offsetHeight || 0) + 6; scrollBy({top: r.top - top, behavior: 'smooth'}); }); };
+$('again').addEventListener('click', () => { workId = null; wTouched = false; clearTimeout(wT); }, true);
+
+const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+async function wRestore(rec) {
+  wRestoring = true;
+  for (const P of rec.photos || []) {
+    if (!P || !P.blob) { const btn = document.createElement('button'); btn.append(document.createElement('span')); photos.push({img: null, btn, name: '', gone: true}); continue; }
+    await new Promise(res => { addPhoto(URL.createObjectURL(P.blob), P.name || '写真', res); setTimeout(res, 8000); });
+    const Q = photos[photos.length - 1]; Q._blob = P.blob; Q._bSrc = Q.img;
+  }
+  const live = [];
+  for (const d of rec.items || []) {
+    if (!photos[d.ph] || !photos[d.ph].img) { live.push(null); continue; }
+    const it = {ph: d.ph, lasso: d.lasso, angle: d.angle, k: d.k, dropCut: d.dropCut, word: d.word, place: d.place, er: d.er || ER};
+    extract(it); surroundings(it);
+    if (d.erase) { const im = await loadImg(d.erase); if (im && im.width === it.crop.W && im.height === it.crop.H) {
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const px = x.getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < it.erase.length; i++) it.erase[i] = px[i * 4] / 255; mask(it); } }
+    items.push(it); buildItem(it); live.push(it);
+  }
+  const C = rec.card || {};
+  $('land').checked = !!C.land; $('port').checked = !C.land;
+  CW = C.land ? 1480 : 1000; CH = C.land ? 1000 : 1480; card.width = CW; card.height = CH; card.classList.toggle('land', !!C.land);
+  if (C.cutShape && SHAPES[C.cutShape]) cutShape = C.cutShape;
+  cutM = C.cutM || cutM; $('cutM').value = cutM; $('cutMv').textContent = cutM + 'mm'; $('cutPrint').checked = C.cutPrint !== false; shapeUI();
+  bgMode = C.bgMode || 'near'; bgSeed = C.bgSeed || 1; bgSoft = C.bgSoft !== false; $('soft').checked = bgSoft;
+  cardMode = C.cardMode || []; cardIdx = C.cardIdx || []; if (C.pattern) { pattern = C.pattern; patUI(); }
+  sel = items.length ? 0 : -1; refresh(); sheet();
+  stamps = (C.stamps || []).filter(q => live[q.i]).map(q => ({it: live[q.i], x: q.x, y: q.y, s: q.s, r: q.r, ink: q.ink || 'orig'}));
+  index = C.index && stamps[C.index.si] ? {st: stamps[C.index.si], seg: C.index.seg} : null;
+  cur = null; bgBase = undefined; updateBg(); bgIdx = C.bgIdx || 0; updateBg(); selUI(); drawCard();
+  $('ctitle').value = rec.title || '';
+  workId = rec.id; wRestoring = false; wTouched = true;
+  const lastPh = photos.reduce((m, P, i) => P.img ? i : m, -1); if (lastPh >= 0) showPhoto(lastPh);
+  goTo(Math.min(3, Math.max(1, rec.scr || 2)));
+}
+/* 棚：これまでの採集のいちばん前に、つくりかけを置く */
+let wipTok = 0;
+async function renderWip() {
+  const tok = ++wipTok, all = await wAll(); if (tok !== wipTok) return;   // 2回続けて呼ばれても1回分だけ並べる
+  const w = $('saved'); w.querySelectorAll('.wip').forEach(e => e.remove());
+  const list = all.filter(r => !r.done && ((r.items || []).length || (r.photos || []).some(Boolean)));
+  if (!list.length) return;
+  w.querySelector('.empty')?.remove();
+  const today = dayKey();
+  list.reverse().forEach(r => {
+    const el = document.createElement('div'); el.className = 'sv wip'; el.tabIndex = 0; el.setAttribute('role', 'button');
+    const box = document.createElement('div'); box.className = 'wipbox';
+    (r.items || []).slice(0, 5).forEach(d => { if (d.img) { const im = document.createElement('img'); im.src = d.img; im.alt = d.word || 'ことば'; box.append(im); } });
+    if (!(r.items || []).length) { const t = document.createElement('span'); t.className = 'when'; t.textContent = '写真をえらんだところ'; box.append(t); }
+    const go = document.createElement('span'); go.className = 'go'; go.textContent = 'つづきから'; box.append(go);
+    const [y, m, d] = r.date.split('-').map(Number);
+    const h = document.createElement('h3'); h.textContent = (r.date === today ? '今日' : `${m}月${d}日`) + 'のつくりかけ' + (r.title ? '　' + r.title : '');
+    const n = (r.items || []).length, st = (r.card && r.card.stamps || []).length;
+    const p = document.createElement('p'); p.className = 'when'; p.textContent = `ことば${n}こ` + (st ? '・カード組み途中' : '');
+    const del = document.createElement('button'); del.className = 'wipdel'; del.textContent = '消す';
+    del.onclick = async e => { e.stopPropagation(); if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'もう一度押すと消えます'; return; } await wDel(r.id); if (r.id === workId) location.reload(); else el.remove(); };
+    el.onclick = () => {
+      if (r.id === workId) { goTo(Math.min(3, Math.max(1, r.scr || 2))); return; }
+      if (workId || livePh()) { try { sessionStorage.setItem('kotoba-open', r.id); } catch (e) {} wNow(); setTimeout(() => location.reload(), 300); return; }
+      wRestore(r);
+    };
+    el.append(box, h, p, del); w.prepend(el);
+  });
+  $('collN').textContent = [$('collN').textContent, `つくりかけ${list.length}`].filter(Boolean).join('・');
+}
+const _renderSavedW = renderSaved; renderSaved = function () { _renderSavedW(); renderWip(); };
+
 const ready = document.fonts ? document.fonts.load('700 30px "Zen Kaku Gothic New"').catch(() => 0) : Promise.resolve();
-ready.finally(() => { refresh(); renderSaved(); goTo(0, false); });
+ready.finally(async () => {
+  await cLoad(); refresh(); renderSaved(); goTo(0, false);
+  let open = null; try { open = sessionStorage.getItem('kotoba-open'); sessionStorage.removeItem('kotoba-open'); } catch (e) {}
+  if (open) { const r = await wGet(+open); if (r) wRestore(r); }
+});
 }
 </script>
 </body>
