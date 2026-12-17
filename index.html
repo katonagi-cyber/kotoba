@@ -475,6 +475,7 @@ input[type=range]{accent-color:var(--red)}
 .delw{display:flex;align-items:center;gap:8px;width:100%;margin-top:14px;padding:10px 12px;border:1px solid var(--hair);border-radius:12px;background:#fff;color:var(--sub);font:inherit;font-size:13px;cursor:pointer;text-align:left}
 .delw svg{width:18px;height:18px;flex:0 0 auto}.delw span{font-weight:700;color:var(--ink)}.delw small{margin-left:auto;font-size:10.5px}
 .delw.sure{border-color:var(--red)!important;background:#fff4f0!important}.delw.sure span,.delw.sure{color:var(--red)}
+.diagbox .dimp{margin-top:12px;padding:10px;border:1.5px dashed var(--hair);border-radius:12px;font-size:12px}.diagbox .dimp p{margin:0 0 8px;color:var(--sub)}.diagbox .dimp label{display:inline-flex;cursor:pointer}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -528,7 +529,7 @@ input[type=range]{accent-color:var(--red)}
       <div class="bar center"><button class="b" id="stFav">♡ お気に入り</button><button class="b" id="stClose">とじる</button></div></div></div>
     <textarea class="txt" id="ctext" readonly hidden aria-label="書き出したテキスト"></textarea>
   </div>
-  <div class="modal" id="diagModal" hidden><div class="mbox diagbox"><h3>この端末に残っているデータ</h3><p class="dsub">このブラウザの中を、日付ごとに数えました。</p><div id="diagOut">しらべています…</div><div class="dbtns"><button class="b" id="diagCopy">結果をコピー</button><button class="b" id="diagClose">とじる</button></div></div></div>
+  <div class="modal" id="diagModal" hidden><div class="mbox diagbox"><h3>この端末に残っているデータ</h3><p class="dsub">このブラウザの中を、日付ごとに数えました。</p><div id="diagOut">しらべています…</div><div class="dimp"><p>切り抜きの「復元ファイル」（.json）を受け取ったときは、ここから読み込みます。</p><label class="b">復元ファイルを読み込む<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div><div class="dbtns"><button class="b" id="diagCopy">結果をコピー</button><button class="b" id="diagClose">とじる</button></div></div></div>
 <div class="homefoot"><button class="lk" id="howBtn">使いかたを見る</button><button class="lk" id="diagBtn">保存データを調べる</button><button class="b" id="qrBtn">このアプリのQRコード</button>
     <details class="study" id="study"><summary>実験の記録</summary>
       <p>このアプリでの操作（開いた日時、拾ったことばとその読み・場所のメモ、カードに使ったかどうか、画面ごとの時間など）を、この端末の中だけに記録しています。写真そのものは記録に入りません。</p>
@@ -2146,6 +2147,17 @@ async function diagRun() {
 $('diagBtn').onclick = () => { $('diagModal').hidden = false; diagRun(); };
 $('diagClose').onclick = () => { $('diagModal').hidden = true; };
 $('diagCopy').onclick = async () => { const t = $('diagOut').dataset.txt || $('diagOut').textContent; try { await navigator.clipboard.writeText(t); toast('コピーしました'); } catch (e) { toast('コピーできませんでした'); } };
+
+// 復元ファイル：{kind:'kotoba-restore', entries:[{date:'YYYY-MM-DD', words:{名前: 画像}}]} で、切り抜きのないことばに画像を戻す
+$('restoreFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  let J; try { J = JSON.parse(await f.text()); } catch (x) { toast('読み込めませんでした'); return; }
+  if (!J || J.kind !== 'kotoba-restore' || !Array.isArray(J.entries)) { toast('復元ファイルではないようです'); return; }
+  const all = loadC(); let n = 0;
+  J.entries.forEach(en => all.forEach(c => { if (ymd(c.at || c.id) !== en.date) return; (c.words || []).forEach(w => { const k = (w.word || '').trim(), im = en.words && en.words[k]; if (im && (!w.img || en.force)) { w.img = im; n++; } }); }));
+  if (n) { saveC(all); renderSaved(); }
+  toast(n ? `${n}このことばに切り抜きを戻しました` : '戻せることばが見つかりませんでした'); diagRun();
+});
 async function cLoad() {
   let v = null; try { v = await ctx2('readonly', st => st.get('all')); } catch (e) { return; }
   if (Array.isArray(v)) {
