@@ -367,6 +367,28 @@ body[data-s="3"] #card.land{width:min(100%,560px)}
 .cta.keep{margin:10px auto 6px}
 .cta.keep:disabled{background:#d8d4cc;border-color:#d8d4cc;color:#fff}
 #itemSheet .item .top{justify-content:space-between}
+
+/* 手入れ：消す／戻すを、ひと目でわかる切りかえに */
+#itemSheet .erhint:not(.sub){display:none}
+#itemSheet .erwrap{border:2px solid #EF2E32!important;transition:border-color .15s}
+#itemSheet .erwrap[data-mode=restore]{border-color:#3b7a4a!important}
+#itemSheet .erwrap::after{content:attr(data-hint)!important;left:8px;top:8px;bottom:auto!important;font-size:12px!important;font-weight:700;color:#fff!important;background:#EF2E32!important;padding:3px 9px!important;border-radius:12px!important}
+#itemSheet .erwrap[data-mode=restore]::after{background:#3b7a4a!important}
+.erseg{display:grid;grid-template-columns:1fr 1fr;margin-top:8px;border:1px solid var(--hair);border-radius:12px;overflow:hidden;background:#fff}
+.erseg .erm{display:flex;align-items:center;gap:10px;padding:10px 12px;border:none;background:#fff;color:var(--sub);text-align:left;cursor:pointer;min-height:56px;font:inherit}
+.erseg .erm+.erm{border-left:1px solid var(--hair)}
+.erseg .erm span{display:flex;flex-direction:column;line-height:1.3}
+.erseg .erm b{font-size:15px;letter-spacing:.08em;color:var(--ink)}
+.erseg .erm small{font-size:11px}
+.erseg .erdot{width:18px;height:18px;border-radius:50%;border:2px solid #EF2E32;flex:none}
+.erseg .erm[data-m=restore] .erdot{border-color:#3b7a4a}
+.erseg .erm[aria-pressed=true]{background:#EF2E32;color:#fff}
+.erseg .erm[aria-pressed=true] b{color:#fff}
+.erseg .erm[aria-pressed=true] .erdot{border-color:#fff;background:#fff3}
+.erseg .erm[data-m=restore][aria-pressed=true]{background:#3b7a4a}
+.erfoot{display:flex;justify-content:flex-end;margin:6px 0 2px}
+.erfoot .uner{font-size:12px;color:var(--sub)}
+.erfoot .uner[data-sure]{color:var(--red)}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -845,9 +867,10 @@ function addItem(phIdx, lasso, word, dropCut) {
 function buildItem(it) {
   const el = document.createElement('div'); el.className = 'item'; it.el = el;
   el.innerHTML = `<div class="top"><span class="num"></span><input type="text" hidden aria-hidden="true" tabindex="-1" aria-label="ことばの名前"><button class="b del" aria-label="このことばを消す">このことばをすてる</button></div>
-  <div class="erwrap"><canvas class="c2" aria-label="抜き出した文字。なぞると消える。2本指で拡大"></canvas>
+  <div class="erwrap" data-mode="erase" data-hint="指でなぞると消えます（2本指で拡大）"><canvas class="c2" aria-label="抜き出した文字。なぞると消える。2本指で拡大"></canvas>
     <div class="ezb"><button class="zb ezin" aria-label="拡大">＋</button><button class="zb ezout" aria-label="縮小">−</button><button class="zb ezfit" aria-label="全体">⤢</button></div></div>
-  <div class="bar ermode"><button class="b tgl erm" data-m="erase" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5l4 4-6.5 6.5H3.5L2 11.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 6l4 4M7 13h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>消しゴム</button><button class="b tgl erm" data-m="restore" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 2.5L7 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M6.5 9.2c-1.6 0-2.6 1.1-2.6 2.4 0 .9-.6 1.6-1.4 1.9 2.6.7 5.2-.4 5.2-2.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>消した所を戻す</button><button class="b uner">最初に戻す</button></div>
+  <div class="erseg" role="radiogroup" aria-label="なぞったときの動き"><button class="erm" data-m="erase" role="radio" aria-pressed="true"><i class="erdot"></i><span><b>消す</b><small>なぞった所が消える</small></span></button><button class="erm" data-m="restore" role="radio" aria-pressed="false"><i class="erdot"></i><span><b>戻す</b><small>消しすぎた所が戻る</small></span></button></div>
+  <div class="erfoot"><button class="lk uner">↺ 消したのをぜんぶ取り消す</button></div>
   <p class="erhint">赤い丸で、いらない所をなぞると消えます</p>
   <div class="row thick"><span>文字の太さ</span>細<input type="range" class="kk" min="0.4" max="1.8" step="0.02" aria-label="文字の太さ">太</div>
   <p class="erhint sub">点が消えるときは「太」へ、文字の中が埋まるときは「細」へ</p>
@@ -868,7 +891,7 @@ function buildItem(it) {
   q('.r90').onclick = () => { it.angle = ((it.angle + 90 + 540) % 360) - 180; q('.ang').value = it.angle; redo(); };
   q('.kk').addEventListener('input', e => { it.k = 2.2 - e.target.value; mask(it); paint(it); }); q('.kk').addEventListener('change', () => paper());
   q('.cut').addEventListener('change', e => { it.dropCut = e.target.checked; mask(it); paint(it); paper(); });
-  q('.uner').onclick = () => { it.erase.fill(0); mask(it); paint(it); paper(); };
+  q('.uner').onclick = () => { const u = q('.uner'); if (!u.dataset.sure) { u.dataset.sure = 1; u.textContent = 'もう一度押すと、最初の形に戻ります'; setTimeout(() => { delete u.dataset.sure; u.textContent = '↺ 消したのをぜんぶ取り消す'; }, 3000); return; } delete u.dataset.sure; u.textContent = '↺ 消したのをぜんぶ取り消す'; it.erase.fill(0); mask(it); paint(it); paper(); };
   const c2 = q('.c2'); let er = null;
   const ept = e => { const r = c2.getBoundingClientRect(); return [(e.clientX - r.left) * c2.width / r.width, (e.clientY - r.top) * c2.height / r.height, c2.width / r.width]; };
   const rub = (a, b) => {
@@ -888,7 +911,7 @@ function buildItem(it) {
   const ezoom = (f, cx, cy) => { const ox = c2.offsetLeft, oy = c2.offsetTop; if (cx == null) { cx = ew.clientWidth / 2; cy = ew.clientHeight / 2; }
     const nz = Math.min(10, Math.max(1, ev.z * f)); ev.x = (cx - ox) - ((cx - ox) - ev.x) * nz / ev.z; ev.y = (cy - oy) - ((cy - oy) - ev.y) * nz / ev.z; ev.z = nz; eview(); };
   q('.ezin').onclick = () => ezoom(1.6); q('.ezout').onclick = () => ezoom(1 / 1.6); q('.ezfit').onclick = () => { ev.z = 1; eview(); };
-  el.querySelectorAll('.erm').forEach(b => b.onclick = () => { mode = b.dataset.m; el.querySelectorAll('.erm').forEach(x => x.setAttribute('aria-pressed', x === b)); q('.erhint').textContent = mode === 'erase' ? '赤い丸で、いらない所をなぞると消えます' : '緑の丸で、消しすぎた所をなぞると戻ります'; });
+  el.querySelectorAll('.erm').forEach(b => b.onclick = () => { mode = b.dataset.m; el.querySelectorAll('.erm').forEach(x => x.setAttribute('aria-pressed', x === b)); q('.erhint').textContent = ''; ew.dataset.mode = mode; ew.dataset.hint = mode === 'erase' ? '指でなぞると消えます（2本指で拡大）' : '指でなぞると、消した所が戻ります'; });
   const wpt2 = e => { const r = ew.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   ew.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = wpt2(e); if (e.ctrlKey) ezoom(Math.exp(-e.deltaY * 0.01), x, y); else if (ev.z > 1) { ev.x -= e.deltaX; ev.y -= e.deltaY; eview(); } }, {passive: false});
   const unrub = (a, b) => {   // bring back what was erased, within the pen
