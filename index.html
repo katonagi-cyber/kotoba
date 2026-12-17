@@ -446,6 +446,11 @@ input[type=range]{accent-color:var(--red)}
 .stbox img{max-width:100%;max-height:40vh;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;border-radius:8px}
 .stbox h3{margin:12px 0 4px;font-size:20px;letter-spacing:.08em}
 #stFav[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.modal .mbox.diagbox{max-width:min(94vw,440px);width:94vw;max-height:84vh;overflow:auto;text-align:left}
+.diagbox h3{margin:0 0 4px;font-size:16px}.diagbox .dsub{font-size:12px;color:var(--sub);margin:0 0 10px}
+.diagbox table{width:100%;border-collapse:collapse;font-size:12px}.diagbox th,.diagbox td{border-bottom:1px solid #0001;padding:5px 4px;text-align:right}.diagbox th:first-child,.diagbox td:first-child{text-align:left}
+.diagbox tr.hit td{color:var(--red);font-weight:700}.diagbox .dnote{font-size:11px;color:var(--sub);margin:10px 0 0;line-height:1.6}
+.diagbox .dbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -498,7 +503,8 @@ input[type=range]{accent-color:var(--red)}
       <div class="bar center"><button class="b" id="stFav">♡ お気に入り</button><button class="b" id="stClose">とじる</button></div></div></div>
     <textarea class="txt" id="ctext" readonly hidden aria-label="書き出したテキスト"></textarea>
   </div>
-  <div class="homefoot"><button class="lk" id="howBtn">使いかたを見る</button><button class="b" id="qrBtn">このアプリのQRコード</button>
+  <div class="modal" id="diagModal" hidden><div class="mbox diagbox"><h3>この端末に残っているデータ</h3><p class="dsub">このブラウザの中を、日付ごとに数えました。</p><div id="diagOut">しらべています…</div><div class="dbtns"><button class="b" id="diagCopy">結果をコピー</button><button class="b" id="diagClose">とじる</button></div></div></div>
+<div class="homefoot"><button class="lk" id="howBtn">使いかたを見る</button><button class="lk" id="diagBtn">保存データを調べる</button><button class="b" id="qrBtn">このアプリのQRコード</button>
     <details class="study" id="study"><summary>実験の記録</summary>
       <p>このアプリでの操作（開いた日時、拾ったことばとその読み・場所のメモ、カードに使ったかどうか、画面ごとの時間など）を、この端末の中だけに記録しています。写真そのものは記録に入りません。</p>
       <div class="row"><span>参加者ID</span><input type="text" id="pid" placeholder="例：P03" aria-label="参加者ID"></div>
@@ -2085,9 +2091,38 @@ const wGet = id => wtx('readonly', st => st.get(id)).catch(() => null);
 const wPut = r => wtx('readwrite', st => st.put(r));
 const ctx2 = (mode, fn) => wdb().then(d => new Promise((res, rej) => { const t = d.transaction('coll', mode), q = fn(t.objectStore('coll')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
 function cPut(all) { ctx2('readwrite', st => st.put(all, 'all')).catch(() => { try { localStorage.setItem(CKEY, JSON.stringify(all)); } catch (e) {} }); }
+
+// 保存データを調べる：日付ごとに、どこに何が残っているかを数える
+async function diagRun() {
+  const out = $('diagOut'); out.textContent = 'しらべています…';
+  const D = {}, add = (t, k, n = 1) => { if (!t) return; const d = ymd(t); (D[d] = D[d] || {c: 0, cw: 0, ci: 0, l: 0, lw: 0, w: 0, ww: 0, g: 0})[k] += n; };
+  let idb = null; try { idb = await ctx2('readonly', st => st.get('all')); } catch (e) {}
+  (Array.isArray(idb) ? idb : []).forEach(c => { const t = c.at || c.id; add(t, 'c'); add(t, 'cw', (c.words || []).length); add(t, 'ci', (c.words || []).filter(w => w.img).length); });
+  const lg = legacyC(); lg.forEach(c => { const t = c.at || c.id; add(t, 'l'); add(t, 'lw', (c.words || []).length); });
+  let wl = []; try { wl = await wAll(); } catch (e) {}
+  wl.forEach(r => { add(r.id, 'w'); add(r.id, 'ww', (r.items || []).length); });
+  LOG.forEach(e => add(e.t, 'g'));
+  let est = ''; try { const q = await navigator.storage.estimate(); est = `使っている容量：${(q.usage / 1e6).toFixed(1)}MB／使える容量：${(q.quota / 1e6).toFixed(0)}MB`; } catch (e) {}
+  let lsz = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); lsz += (localStorage.getItem(k) || '').length; } } catch (e) {}
+  const days = Object.keys(D).sort().reverse();
+  const tb = document.createElement('table');
+  tb.innerHTML = '<tr><th>日付</th><th>採集<br>（枚／ことば）</th><th>古い保存場所<br>（枚／ことば）</th><th>つくりかけ<br>（件／ことば）</th><th>操作の記録</th></tr>';
+  days.forEach(d => { const x = D[d], tr = document.createElement('tr'); if (/-12-1[35]$/.test(d)) tr.className = 'hit';
+    tr.innerHTML = `<td>${d.slice(5).replace('-', '/')}</td><td>${x.c ? `${x.c}／${x.cw}${x.ci < x.cw ? `（画像${x.ci}）` : ''}` : '–'}</td><td>${x.l ? `${x.l}／${x.lw}` : '–'}</td><td>${x.w ? `${x.w}／${x.ww}` : '–'}</td><td>${x.g || '–'}</td>`; tb.append(tr); });
+  out.textContent = ''; if (!days.length) out.textContent = 'このブラウザには、何も残っていませんでした。'; else out.append(tb);
+  const n = document.createElement('p'); n.className = 'dnote'; n.textContent = `${est}${est ? '／' : ''}古い保存場所（localStorage）：${(lsz / 1e6).toFixed(2)}MB`; out.append(n);
+  out.dataset.txt = ['日付\t採集\t古い保存場所\tつくりかけ\t記録'].concat(days.map(d => { const x = D[d]; return `${d}\t${x.c}/${x.cw}/${x.ci}\t${x.l}/${x.lw}\t${x.w}/${x.ww}\t${x.g}`; })).join('\n') + '\n' + n.textContent;
+}
+$('diagBtn').onclick = () => { $('diagModal').hidden = false; diagRun(); };
+$('diagClose').onclick = () => { $('diagModal').hidden = true; };
+$('diagCopy').onclick = async () => { const t = $('diagOut').dataset.txt || $('diagOut').textContent; try { await navigator.clipboard.writeText(t); toast('コピーしました'); } catch (e) { toast('コピーできませんでした'); } };
 async function cLoad() {
   let v = null; try { v = await ctx2('readonly', st => st.get('all')); } catch (e) { return; }
-  if (Array.isArray(v)) { CC = v; return; }
+  if (Array.isArray(v)) {
+    CC = v; const ids = new Set(v.map(c => c.id || c.at)), old = legacyC().filter(c => !ids.has(c.id || c.at));
+    if (old.length) { CC = v.concat(old).sort((a, b) => (b.at || b.id || 0) - (a.at || a.id || 0)); cPut(CC); setTimeout(() => toast(`前の保存場所から${old.length}枚を戻しました`), 800); }
+    return;
+  }
   CC = legacyC(); if (CC.length) cPut(CC);          // 前の版からの引っ越し
 }
 // 2週間ふだん使いしても消されにくいように（ホーム画面に追加したアプリでは特に効く）
