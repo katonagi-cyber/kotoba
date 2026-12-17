@@ -366,6 +366,7 @@ body[data-s="3"] #card.land{width:min(100%,560px)}
 #tDate input[type=date]{font-size:16px;min-height:40px;padding:4px 8px;border:1px solid var(--hair);border-radius:4px}
 .cta.keep{margin:10px auto 6px}
 .cta.keep:disabled{background:#d8d4cc;border-color:#d8d4cc;color:#fff}
+#itemSheet .item .top{justify-content:space-between}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -843,7 +844,7 @@ function addItem(phIdx, lasso, word, dropCut) {
 }
 function buildItem(it) {
   const el = document.createElement('div'); el.className = 'item'; it.el = el;
-  el.innerHTML = `<div class="top"><span class="num"></span><input type="text" placeholder="名前（必須）" aria-label="ことばの名前"><button class="b del" aria-label="このことばを消す">このことばをすてる</button></div>
+  el.innerHTML = `<div class="top"><span class="num"></span><input type="text" hidden aria-hidden="true" tabindex="-1" aria-label="ことばの名前"><button class="b del" aria-label="このことばを消す">このことばをすてる</button></div>
   <div class="erwrap"><canvas class="c2" aria-label="抜き出した文字。なぞると消える。2本指で拡大"></canvas>
     <div class="ezb"><button class="zb ezin" aria-label="拡大">＋</button><button class="zb ezout" aria-label="縮小">−</button><button class="zb ezfit" aria-label="全体">⤢</button></div></div>
   <div class="bar ermode"><button class="b tgl erm" data-m="erase" aria-pressed="true"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5l4 4-6.5 6.5H3.5L2 11.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 6l4 4M7 13h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>消しゴム</button><button class="b tgl erm" data-m="restore" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 2.5L7 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M6.5 9.2c-1.6 0-2.6 1.1-2.6 2.4 0 .9-.6 1.6-1.4 1.9 2.6.7 5.2-.4 5.2-2.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>消した所を戻す</button><button class="b uner">最初に戻す</button></div>
