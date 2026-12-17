@@ -451,6 +451,12 @@ input[type=range]{accent-color:var(--red)}
 .diagbox table{width:100%;border-collapse:collapse;font-size:12px}.diagbox th,.diagbox td{border-bottom:1px solid #0001;padding:5px 4px;text-align:right}.diagbox th:first-child,.diagbox td:first-child{text-align:left}
 .diagbox tr.hit td{color:var(--red);font-weight:700}.diagbox .dnote{font-size:11px;color:var(--sub);margin:10px 0 0;line-height:1.6}
 .diagbox .dbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.stbox .repick{margin:10px 0 4px;padding:10px;border:1.5px dashed var(--red);border-radius:12px;font-size:12px;text-align:left}
+.stbox .repick .b{background:var(--red);color:#fff;border-color:var(--red)}
+.stbox .repick.mini{border:none;padding:0;text-align:center}.stbox .repick.mini p{display:none}.stbox .repick.mini .b{background:none;color:var(--sub);border:none;text-decoration:underline;font-size:12px;min-height:28px}
+.stbox .repick p{margin:0 0 8px;color:var(--sub);line-height:1.6}
+.repickbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--red);color:#fff;padding:10px 12px;border-radius:12px;margin:0 0 10px;font-size:13px;font-weight:700}
+.repickbar .b{background:#fff;color:var(--ink);border-color:#fff;min-height:32px;padding:4px 12px}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -500,6 +506,7 @@ input[type=range]{accent-color:var(--red)}
     <div class="saved" id="saved"></div>
     </div>
     <div class="modal" id="stModal" hidden><div class="mbox stbox"><img id="stImg" alt=""><h3 id="stName"></h3><p class="lab" id="stMeta"></p>
+      <div class="repick" id="stRepickBox" hidden><p>このことばは、切り抜きが残っていません。元の写真があれば、拾い直せます。</p><button class="b pri" id="stRepick">写真から拾い直す</button><input type="file" id="repickFile" accept="image/*" hidden></div>
       <div class="bar center"><button class="b" id="stFav">♡ お気に入り</button><button class="b" id="stClose">とじる</button></div></div></div>
     <textarea class="txt" id="ctext" readonly hidden aria-label="書き出したテキスト"></textarea>
   </div>
@@ -537,6 +544,7 @@ input[type=range]{accent-color:var(--red)}
 
 <!-- ② 拾う -->
 <section class="scr" id="s2" hidden>
+  <div class="repickbar" id="repickBar" hidden><span id="repickTxt"></span><button class="b" id="repickCancel">やめる</button></div>
   <div class="pickhead"><h2 class="ttl"><span class="sn">1 拾う</span>ことばを囲む</h2><p class="sub">気になることばを、指で<b>ぐるっと</b>囲んでみてください。</p></div>
   <div class="photos" id="photos">
     <button class="phx" id="zdel" aria-label="この写真を消す" hidden>×</button><label class="up" aria-label="写真を足す">＋<input type="file" id="fileAdd" accept="image/*" multiple></label>
@@ -945,6 +953,7 @@ function letters(it) {
 let ER = 3;                 // eraser radius in screen px; the last one chosen carries over to new words
 function addItem(phIdx, lasso, word, dropCut) {
   const it = {ph: phIdx, lasso: lasso.map(p => p.slice()), angle: autoAngle(lasso), k: 1, dropCut, word, er: ER};
+  if (REPICK && REPICK.ph === phIdx) { extract(it); repickDone(shrink(srcOf(it), 360)); return; }
   extract(it); surroundings(it); items.push(it); sel = items.length - 1;
   buildItem(it); refresh();
   it.el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
@@ -2373,8 +2382,32 @@ function openStamp(x) {
   const d = new Date(x.at); $('stMeta').textContent = `${d.getMonth() + 1}月${d.getDate()}日に拾った` + (x.place ? '・' + x.place : '') + (x.title ? `・「${x.title}」` : x.wip ? '・つくりかけ' : '');
   const f = $('stFav'), ui = () => { f.setAttribute('aria-pressed', FAV.has(x.key)); f.textContent = FAV.has(x.key) ? '♥ お気に入り' : '♡ お気に入りに入れる'; };
   f.onclick = () => { FAV.has(x.key) ? FAV.delete(x.key) : FAV.add(x.key); favSave(); ui(); }; ui();
+  $('stRepickBox').hidden = x.cid == null; $('stRepickBox').classList.toggle('mini', !x.noimg); $('stRepick').textContent = x.noimg ? '写真から拾い直す' : '写真から拾い直す（切り抜きをやり直す）';
+  $('stRepick').onclick = () => { REPICK = {cid: x.cid, i: +x.key.split(':')[1], word: x.word || 'ことば', ph: -1}; $('repickFile').click(); };
   $('stModal').hidden = false;
 }
+// 切り抜きが残っていないことばを、元の写真から拾い直す
+var REPICK = null;
+$('repickFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !REPICK) { REPICK = null; return; }
+  $('stModal').hidden = true;
+  addPhoto(URL.createObjectURL(f), '拾い直す写真', i => { REPICK.ph = i; showPhoto(i); });
+  $('repickTxt').textContent = `「${REPICK.word}」を指でぐるっと囲んでください`; $('repickBar').hidden = false; goTo(2);
+});
+function repickEnd() {
+  const R = REPICK; REPICK = null; $('repickBar').hidden = true; if (!R) return;
+  const P = photos[R.ph];
+  if (P && !P.gone) { P.gone = true; P.img = null; P.btn.remove(); }
+  const live = photos.findIndex(q => q && !q.gone && q.img);
+  if (live >= 0) showPhoto(live); else { curPhoto = -1; const c = $('ph'); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
+  refresh(); goTo(0);
+}
+function repickDone(img) {
+  const R = REPICK, all = loadC(), c = all.find(q => q.id === R.cid);
+  if (c && c.words && c.words[R.i]) { c.words[R.i].img = img; saveC(all); }
+  repickEnd(); renderSaved(); toast(`「${R.word}」を拾い直しました`);
+}
+$('repickCancel').onclick = () => repickEnd();
 $('stClose').onclick = () => { $('stModal').hidden = true; if (cview === 'stamp') renderBoard(); else if (cview === 'cal') renderCal(); else renderZukan(); };
 $('stModal').addEventListener('click', e => { if (e.target === $('stModal')) $('stClose').click(); });
 function wtile(x, showDate) {
