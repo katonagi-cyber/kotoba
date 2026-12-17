@@ -457,6 +457,19 @@ input[type=range]{accent-color:var(--red)}
 .stbox .repick p{margin:0 0 8px;color:var(--sub);line-height:1.6}
 .repickbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--red);color:#fff;padding:10px 12px;border-radius:12px;margin:0 0 10px;font-size:13px;font-weight:700}
 .repickbar .b{background:#fff;color:var(--ink);border-color:#fff;min-height:32px;padding:4px 12px}
+/* 手入れ：消す／戻すは丸いボタン、太さまで1画面に */
+#itemSheet{max-height:82vh!important}
+#itemSheet .erwrap{height:34vh}
+.erseg{display:flex!important;gap:8px;border:none!important;background:none!important;overflow:visible!important;margin-top:10px}
+.erseg .erm{flex:1;border:1.5px solid var(--hair)!important;border-radius:999px!important;min-height:46px!important;padding:6px 14px!important;justify-content:center}
+.erseg .erm+.erm{border-left:1.5px solid var(--hair)!important}
+.erseg .erm small{font-size:10px}
+#itemSheet .row.thick{margin-top:10px}
+#itemSheet .erfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+#itemSheet .erfoot .erhint{margin:0;font-size:10.5px;flex:1}
+.nrow .nplace{margin-top:6px;font-size:13px;padding:6px 10px;border:1px solid var(--hair);border-radius:10px;width:100%;box-sizing:border-box;background:#fbfaf7}
+.erseg .erm[aria-pressed=true]{border-color:#EA4B2A!important}
+.erseg .erm[data-m=restore][aria-pressed=true]{border-color:var(--ink)!important}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -964,11 +977,10 @@ function buildItem(it) {
   <div class="erwrap" data-mode="erase" data-hint="指でなぞると消えます（2本指で拡大）"><canvas class="c2" aria-label="抜き出した文字。なぞると消える。2本指で拡大"></canvas>
     <div class="ezb"><button class="zb ezin" aria-label="拡大">＋</button><button class="zb ezout" aria-label="縮小">−</button><button class="zb ezfit" aria-label="全体">⤢</button></div></div>
   <div class="erseg" role="radiogroup" aria-label="なぞったときの動き"><button class="erm" data-m="erase" role="radio" aria-pressed="true"><i class="erdot"></i><span><b>消す</b><small>なぞった所が消える</small></span></button><button class="erm" data-m="restore" role="radio" aria-pressed="false"><i class="erdot"></i><span><b>戻す</b><small>消しすぎた所が戻る</small></span></button></div>
-  <div class="erfoot"><button class="lk uner">↺ 消したのをぜんぶ取り消す</button></div>
-  <p class="erhint">赤い丸で、いらない所をなぞると消えます</p>
   <div class="row thick"><span>文字の太さ</span>細<input type="range" class="kk" min="0.4" max="1.8" step="0.02" aria-label="文字の太さ">太</div>
-  <p class="erhint sub">点が消えるときは「太」へ、文字の中が埋まるときは「細」へ</p>
-  <details class="more"><summary>向き・場所</summary>
+  <div class="erfoot"><p class="erhint sub">点が消えるときは「太」、文字の中が埋まるときは「細」へ</p><button class="lk uner">↺ 消したのをぜんぶ取り消す</button></div>
+  <p class="erhint" hidden>赤い丸で、いらない所をなぞると消えます</p>
+  <details class="more" hidden><summary>向き・場所</summary>
   <div class="pair" hidden><div><canvas class="c1" aria-label="囲んだところ"></canvas></div></div>
   <div class="row" hidden><span>ペンの太さ</span>細<input type="range" class="ers" min="1" max="14" step="0.5" aria-label="消しゴムの太さ">太</div>
   <div class="row"><span>場所</span><input type="text" class="place" placeholder="例：駅前の八百屋" aria-label="拾った場所のメモ"></div>
@@ -1824,7 +1836,9 @@ function renderNames() {
     const meta = document.createElement('div'); meta.className = 'nmeta';
     const no = document.createElement('span'); no.textContent = `${i + 1}つめ` + (photos[it.ph] && photos[it.ph].name ? `・${photos[it.ph].name}` : '');
     const care = document.createElement('button'); care.className = 'lk'; care.textContent = '形を手入れする'; care.onclick = () => { goTo(2); openItem(i); };
-    meta.append(no, care); box.append(inp, meta); r.append(im, box); w.append(r);
+    const pl = document.createElement('input'); pl.type = 'text'; pl.className = 'nplace'; pl.value = it.place || ''; pl.placeholder = '拾った場所（なくてもOK）'; pl.setAttribute('aria-label', `${i + 1}つめのことばを拾った場所`);
+    pl.addEventListener('input', () => { it.place = pl.value; const sp = it.el && it.el.querySelector('.place'); if (sp) sp.value = pl.value; });
+    meta.append(no, care); box.append(inp, pl, meta); r.append(im, box); w.append(r);
   });
   nameLeft();
 }
