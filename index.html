@@ -2273,11 +2273,24 @@ let FAV = new Set(); try { FAV = new Set(JSON.parse(localStorage.getItem(FKEY)) 
 const favSave = () => { try { localStorage.setItem(FKEY, JSON.stringify([...FAV])); } catch (e) {} };
 let STAMPS = [], cview = 'stamp', sbFilter = 'all', sbSel = null, zkSort = 'new', calM = null, calSel = null;
 const ymd = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+// 画像のないことば（前の版で容量が足りず、切り抜きを外して残したもの）は、名前のはんこにする
+const TSC = {};
+function textStamp(t) {
+  t = (t || 'ことば').slice(0, 12); if (TSC[t]) return TSC[t];
+  const c = document.createElement('canvas'), x = c.getContext('2d'), fs = 46;
+  x.font = `900 ${fs}px "Zen Kaku Gothic New", sans-serif`; const w = Math.ceil(x.measureText(t).width) + 56, h = fs + 44;
+  c.width = w; c.height = h; x.font = `900 ${fs}px "Zen Kaku Gothic New", sans-serif`;
+  x.strokeStyle = '#EA4B2A'; x.lineWidth = 5; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 18); x.stroke();
+  x.fillStyle = '#EA4B2A'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + 2);
+  return (TSC[t] = c.toDataURL());
+}
 async function gatherStamps() {
-  const out = [];
-  loadC().forEach(c => (c.words || []).forEach((w, i) => { if (w.img) out.push({key: `c${c.id || c.at}:${i}`, img: w.img, word: w.word || '', place: w.place || '', at: c.at || c.id || 0, title: c.title || '', card: c.card || '', cid: c.id }); }));
+  const out = [], C = loadC();
+  C.forEach(c => (c.words || []).forEach((w, i) => out.push({key: `c${c.id || c.at}:${i}`, img: w.img || textStamp(w.word), noimg: !w.img, word: w.word || '', place: w.place || '', at: c.at || c.id || 0, title: c.title || '', card: c.card || '', cid: c.id })));
   let wl = []; try { wl = await wAll(); } catch (e) {}
-  wl.filter(r => !r.done).forEach(r => (r.items || []).forEach((d, i) => { if (d.img) out.push({key: `w${r.id}:${i}`, img: d.img, word: d.word || '', place: d.place || '', at: r.id, title: r.title || '', card: '', wip: true}); }));
+  // 残したはずなのに「これまでの採集」に入っていない作品も、つくりかけの記録から拾い直す
+  const covered = r => C.some(c => { const t = c.at || c.id || 0; return t >= r.id - 1000 && t <= (r.updated || r.id) + 120000; });
+  wl.filter(r => !r.done || !covered(r)).forEach(r => (r.items || []).forEach((d, i) => { if (d.img || d.word) out.push({key: `w${r.id}:${i}`, img: d.img || textStamp(d.word), noimg: !d.img, word: d.word || '', place: d.place || '', at: r.id, title: r.title || '', card: '', wip: !r.done}); }));
   out.sort((a, b) => b.at - a.at); STAMPS = out; return out;
 }
 function cviewUI() {
