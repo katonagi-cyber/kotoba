@@ -82,9 +82,9 @@ input[type=text]{font:inherit;padding:6px;min-width:0;flex:1}
 .mbox{background:#fff;padding:16px;max-width:320px;text-align:center}#qrBox svg{width:100%;height:auto}#qrUrl{font-size:11px;word-break:break-all}
 .lab,.hint,.small,.erh{font-size:12px;color:#555}
 h1{font-size:24px}h2{font-size:17px;margin:6px 0}h3{font-size:15px;margin:6px 0}
-/* ===== なぎさ版：白い紙・墨・強調の赤 #EF2E32・カードの3色（青 #7BB4DC／橙 #E8A13F／桃 #E06A98）・ミントの吹き出し =====
+/* ===== なぎさ版：白い紙・墨・強調の赤 #EA4B2A・カードの3色（青 #7BB4DC／橙 #E8A13F／桃 #E06A98）・ミントの吹き出し =====
    Zen Kaku Gothic New だけで組む。余白を広く、線は細く、影はつけない。大事なことばだけ赤。 */
-:root{--ink:#1d1d1d;--sub:#77736d;--red:#EF2E32;--blue:#1d1d1d;--orange:#1d1d1d;--pink:#1d1d1d;--mint:#f1efeb;--mintink:#1d1d1d;--line:#1d1d1d;--hair:#e4e1dc}
+:root{--ink:#1d1d1d;--sub:#77736d;--red:#EA4B2A;--blue:#1d1d1d;--orange:#1d1d1d;--pink:#1d1d1d;--mint:#f1efeb;--mintink:#1d1d1d;--line:#1d1d1d;--hair:#e4e1dc}
 body{font-family:"Zen Kaku Gothic New",system-ui,sans-serif;color:var(--ink);background:#fff;padding:0 0 100px;letter-spacing:.02em;-webkit-tap-highlight-color:transparent}
 .scr{max-width:560px;margin:0 auto;padding:14px 20px 24px}
 h1,h2,h3,.ttl{font-weight:700;letter-spacing:.08em}
@@ -119,7 +119,7 @@ button,.b,label.big,label.up{font-family:inherit}
 .home .hero{padding:12vh 0 24px;text-align:left}
 .kicker{font-size:12px;letter-spacing:.14em;color:var(--sub);margin:0 0 14px}
 .home h1{font-size:34px;letter-spacing:.14em;margin:0 0 6px;position:relative;display:inline-block}
-.home h1::after{content:"";position:absolute;left:-6px;right:-10px;bottom:-6px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C40 3 90 10 130 5 S185 4 198 7' fill='none' stroke='%23EF2E32' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.home h1::after{content:"";position:absolute;left:-6px;right:-10px;bottom:-6px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C40 3 90 10 130 5 S185 4 198 7' fill='none' stroke='%23EA4B2A' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .tagline{font-size:15px;font-weight:700;letter-spacing:.1em;margin:22px 0 10px}
 .home .lead{font-size:13px;line-height:2;color:var(--ink);margin:0 0 34px}
 .coll{margin-top:28px}
@@ -370,25 +370,26 @@ body[data-s="3"] #card.land{width:min(100%,560px)}
 
 /* 手入れ：消す／戻すを、ひと目でわかる切りかえに */
 #itemSheet .erhint:not(.sub){display:none}
-#itemSheet .erwrap{border:2px solid #EF2E32!important;transition:border-color .15s}
-#itemSheet .erwrap[data-mode=restore]{border-color:#3b7a4a!important}
-#itemSheet .erwrap::after{content:attr(data-hint)!important;left:8px;top:8px;bottom:auto!important;font-size:12px!important;font-weight:700;color:#fff!important;background:#EF2E32!important;padding:3px 9px!important;border-radius:12px!important}
-#itemSheet .erwrap[data-mode=restore]::after{background:#3b7a4a!important}
+#itemSheet .erwrap{border:2px solid #EA4B2A!important;transition:border-color .15s}
+#itemSheet .erwrap[data-mode=restore]{border-color:#1d1d1d!important}
+#itemSheet .erwrap::after{content:attr(data-hint)!important;left:8px;top:8px;bottom:auto!important;font-size:12px!important;font-weight:700;color:#fff!important;background:#EA4B2A!important;padding:3px 9px!important;border-radius:12px!important}
+#itemSheet .erwrap[data-mode=restore]::after{background:#1d1d1d!important}
 .erseg{display:grid;grid-template-columns:1fr 1fr;margin-top:8px;border:1px solid var(--hair);border-radius:12px;overflow:hidden;background:#fff}
 .erseg .erm{display:flex;align-items:center;gap:10px;padding:10px 12px;border:none;background:#fff;color:var(--sub);text-align:left;cursor:pointer;min-height:56px;font:inherit}
 .erseg .erm+.erm{border-left:1px solid var(--hair)}
 .erseg .erm span{display:flex;flex-direction:column;line-height:1.3}
 .erseg .erm b{font-size:15px;letter-spacing:.08em;color:var(--ink)}
 .erseg .erm small{font-size:11px}
-.erseg .erdot{width:18px;height:18px;border-radius:50%;border:2px solid #EF2E32;flex:none}
-.erseg .erm[data-m=restore] .erdot{border-color:#3b7a4a}
-.erseg .erm[aria-pressed=true]{background:#EF2E32;color:#fff}
+.erseg .erdot{width:18px;height:18px;border-radius:50%;border:2px solid #EA4B2A;flex:none}
+.erseg .erm[data-m=restore] .erdot{border-color:#1d1d1d}
+.erseg .erm[aria-pressed=true]{background:#EA4B2A;color:#fff}
 .erseg .erm[aria-pressed=true] b{color:#fff}
 .erseg .erm[aria-pressed=true] .erdot{border-color:#fff;background:#fff3}
-.erseg .erm[data-m=restore][aria-pressed=true]{background:#3b7a4a}
+.erseg .erm[data-m=restore][aria-pressed=true]{background:#1d1d1d}
 .erfoot{display:flex;justify-content:flex-end;margin:6px 0 2px}
 .erfoot .uner{font-size:12px;color:var(--sub)}
 .erfoot .uner[data-sure]{color:var(--red)}
+input[type=range]{accent-color:var(--red)}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -625,7 +626,7 @@ function drawPhoto() {
     pctx.fillStyle = 'rgba(255,255,255,.75)'; pctx.fillRect(0, 0, ph.width, ph.height);
     items.forEach(it => { if (it.ph !== curPhoto) return; const c2 = it.el.querySelector('.c2'), [s, mx, my, c, th] = it.crop.xf;
       pctx.save(); pctx.translate(c[0], c[1]); pctx.rotate(-th); pctx.translate(mx, my); pctx.scale(1 / s, 1 / s); pctx.drawImage(c2, 0, 0); pctx.restore(); });
-    if (eCursor) { pctx.beginPath(); pctx.arc(eCursor[0], eCursor[1], eCursor[2], 0, 7); pctx.lineWidth = Math.max(1, eCursor[2] / 8); pctx.strokeStyle = '#EF2E32'; pctx.stroke(); }
+    if (eCursor) { pctx.beginPath(); pctx.arc(eCursor[0], eCursor[1], eCursor[2], 0, 7); pctx.lineWidth = Math.max(1, eCursor[2] / 8); pctx.strokeStyle = '#EA4B2A'; pctx.stroke(); }
     return;
   }
   const lw = Math.max(3, ph.width / 170 / vz);
@@ -634,9 +635,9 @@ function drawPhoto() {
     if (it.ph !== curPhoto) return;
     path(it.lasso); pctx.closePath(); pctx.lineJoin = 'round';
     pctx.strokeStyle = '#fff'; pctx.lineWidth = lw * 2.2; pctx.stroke();
-    pctx.strokeStyle = i === sel ? '#EF2E32' : 'rgba(239,46,50,.6)'; pctx.lineWidth = lw; pctx.stroke();
+    pctx.strokeStyle = i === sel ? '#EA4B2A' : 'rgba(234,75,42,.6)'; pctx.lineWidth = lw; pctx.stroke();
     const c = it.lasso.reduce((m, p) => p[1] < m[1] ? p : m, it.lasso[0]), r = lw * 5;
-    pctx.beginPath(); pctx.arc(c[0], c[1] - r * 0.6, r, 0, Math.PI * 2); pctx.fillStyle = '#EF2E32'; pctx.fill();
+    pctx.beginPath(); pctx.arc(c[0], c[1] - r * 0.6, r, 0, Math.PI * 2); pctx.fillStyle = '#EA4B2A'; pctx.fill();
     pctx.fillStyle = '#fff'; pctx.font = `700 ${r * 1.2}px "Zen Kaku Gothic New", sans-serif`; pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
     pctx.fillText(String(i + 1), c[0], c[1] - r * 0.6);
     // ✕ : この囲みを取り消す
@@ -649,7 +650,7 @@ function drawPhoto() {
   if (drawing && drawing.length > 1) {
     path(drawing); pctx.lineCap = 'round'; pctx.lineJoin = 'round';
     pctx.strokeStyle = '#fff'; pctx.lineWidth = lw * 2.2; pctx.stroke();
-    pctx.strokeStyle = '#EF2E32'; pctx.lineWidth = lw; pctx.stroke();
+    pctx.strokeStyle = '#EA4B2A'; pctx.lineWidth = lw; pctx.stroke();
   }
 }
 function toImg(e) {
@@ -930,7 +931,7 @@ function buildItem(it) {
     esnap = it.erase.slice(); er = ept(e); stroke(er, er); if (mode === 'restore') mask(it); paint(it);
   });
   it.rub = rub;
-  const ring = p => { const x = c2.getContext('2d'); x.beginPath(); x.arc(p[0], p[1], it.er * p[2], 0, Math.PI * 2); x.lineWidth = p[2]; x.strokeStyle = mode === 'erase' ? '#EF2E32' : '#3b7a4a'; x.stroke(); };
+  const ring = p => { const x = c2.getContext('2d'); x.beginPath(); x.arc(p[0], p[1], it.er * p[2], 0, Math.PI * 2); x.lineWidth = p[2]; x.strokeStyle = mode === 'erase' ? '#EA4B2A' : '#1d1d1d'; x.stroke(); };
   ew.addEventListener('pointermove', e => {
     if (eptr.has(e.pointerId)) eptr.set(e.pointerId, wpt2(e));
     if (epinch) { if (eptr.size < 2) return; const [a, b] = [...eptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -1405,12 +1406,12 @@ function drawCard() {
   if (clean) { drawCut(true); return; }
   drawCut(false);
   if (!stamps.length) { cctx.fillStyle = '#a29d94'; cctx.font = `${CW * 0.035}px "Zen Kaku Gothic New", sans-serif`; cctx.textAlign = 'center'; cctx.fillText('台紙のことばをタップすると、ここに置かれます', CW / 2, CH / 2); }
-  if (picking || index) { cctx.setLineDash([8, 8]); cctx.lineWidth = 2; cctx.strokeStyle = picking ? '#EF2E32' : 'rgba(0,0,0,.15)'; const [ix, iy, ib] = idxBox(); cctx.strokeRect(ix, iy, ib, ib); cctx.setLineDash([]); }
+  if (picking || index) { cctx.setLineDash([8, 8]); cctx.lineWidth = 2; cctx.strokeStyle = picking ? '#EA4B2A' : 'rgba(0,0,0,.15)'; const [ix, iy, ib] = idxBox(); cctx.strokeRect(ix, iy, ib, ib); cctx.setLineDash([]); }
   if (cur && !picking) {
     const img = cur.it.stamp, w = img.width * cur.s / 2, h = img.height * cur.s / 2;
     cctx.translate(cur.x, cur.y); cctx.rotate(cur.r);
-    cctx.setLineDash([10, 8]); cctx.lineWidth = 2.5; cctx.strokeStyle = '#EF2E32'; cctx.strokeRect(-w - 8, -h - 8, 2 * w + 16, 2 * h + 16); cctx.setLineDash([]);
-    cctx.beginPath(); cctx.arc(w + 8, h + 8, 18, 0, Math.PI * 2); cctx.fillStyle = '#EF2E32'; cctx.fill(); cctx.lineWidth = 4; cctx.strokeStyle = '#fff'; cctx.stroke();
+    cctx.setLineDash([10, 8]); cctx.lineWidth = 2.5; cctx.strokeStyle = '#EA4B2A'; cctx.strokeRect(-w - 8, -h - 8, 2 * w + 16, 2 * h + 16); cctx.setLineDash([]);
+    cctx.beginPath(); cctx.arc(w + 8, h + 8, 18, 0, Math.PI * 2); cctx.fillStyle = '#EA4B2A'; cctx.fill(); cctx.lineWidth = 4; cctx.strokeStyle = '#fff'; cctx.stroke();
     cctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 }
@@ -1895,7 +1896,7 @@ function drawLoupe(e) {
   lctx.clearRect(0, 0, W, W); lctx.save(); lctx.beginPath(); lctx.arc(W / 2, W / 2, W / 2, 0, 7); lctx.clip();
   lctx.fillStyle = '#e6e1d5'; lctx.fillRect(0, 0, W, W);
   const k = W / (src * 2); lctx.drawImage(ph, x - src, y - src, src * 2, src * 2, 0, 0, W, W);
-  lctx.restore(); lctx.beginPath(); lctx.arc(W / 2, W / 2, 6, 0, 7); lctx.fillStyle = '#EF2E32'; lctx.fill();
+  lctx.restore(); lctx.beginPath(); lctx.arc(W / 2, W / 2, 6, 0, 7); lctx.fillStyle = '#EA4B2A'; lctx.fill();
 }
 ['pointerup', 'pointercancel'].forEach(t => ph.addEventListener(t, () => { loupe.hidden = true; }));
 /* QR: this page's own address (with the print key), for phones to scan */
