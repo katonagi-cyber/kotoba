@@ -2153,11 +2153,21 @@ $('restoreFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
   let J; try { J = JSON.parse(await f.text()); } catch (x) { toast('読み込めませんでした'); return; }
   if (!J || J.kind !== 'kotoba-restore' || !Array.isArray(J.entries)) { toast('復元ファイルではないようです'); return; }
+  const n = applyRestore(J); toast(n ? `${n}このことばに切り抜きを戻しました` : '戻せることばが見つかりませんでした'); diagRun();
+});
+function applyRestore(J) {
   const all = loadC(); let n = 0;
   J.entries.forEach(en => all.forEach(c => { if (ymd(c.at || c.id) !== en.date) return; (c.words || []).forEach(w => { const k = (w.word || '').trim(), im = en.words && en.words[k]; if (im && (!w.img || en.force)) { w.img = im; n++; } }); }));
-  if (n) { saveC(all); renderSaved(); }
-  toast(n ? `${n}このことばに切り抜きを戻しました` : '戻せることばが見つかりませんでした'); diagRun();
-});
+  if (n) { saveC(all); renderSaved(); } return n;
+}
+// アプリに同梱した復元データ（restore/）を、まだ切り抜きのないことばにだけ一度あてる
+async function autoRestore() {
+  for (const f of ['r1215']) {
+    const key = 'kotoba-restored-' + f; try { if (localStorage.getItem(key)) continue; } catch (e) {}
+    try { const r = await fetch(`restore/${f}.json`, {cache: 'no-store'}); if (!r.ok) continue; const n = applyRestore(await r.json());
+      if (n) { toast(`${n}このことばに切り抜きを戻しました`); try { localStorage.setItem(key, String(Date.now())); } catch (e) {} } } catch (e) {}
+  }
+}
 async function cLoad() {
   let v = null; try { v = await ctx2('readonly', st => st.get('all')); } catch (e) { return; }
   if (Array.isArray(v)) {
@@ -2513,7 +2523,7 @@ $('howBtn').onclick = () => introShow(0);
 
 const ready = document.fonts ? document.fonts.load('700 30px "Zen Kaku Gothic New"').catch(() => 0) : Promise.resolve();
 ready.finally(async () => {
-  await cLoad(); refresh(); renderSaved(); goTo(0, false);
+  await cLoad(); refresh(); renderSaved(); goTo(0, false); autoRestore();
   let open = null; try { open = sessionStorage.getItem('kotoba-open'); sessionStorage.removeItem('kotoba-open'); } catch (e) {}
   if (open) { const r = await wGet(+open); if (r) wRestore(r); }
   let seen = null; try { seen = localStorage.getItem('kotoba-intro1'); } catch (e) {}
