@@ -390,6 +390,62 @@ body[data-s="3"] #card.land{width:min(100%,560px)}
 .erfoot .uner{font-size:12px;color:var(--sub)}
 .erfoot .uner[data-sure]{color:var(--red)}
 input[type=range]{accent-color:var(--red)}
+
+/* ---- これまでの採集：スタンプ帳・カレンダー・ずかん ---- */
+.wipnote{display:block;width:100%;text-align:left;margin:0 0 12px;padding:12px 14px;border:1.5px dashed var(--ink);border-radius:14px;background:#fbfaf7;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.wipnote small{display:block;font-weight:400;color:var(--sub);font-size:11px;margin-top:2px}
+.cseg{display:flex;background:#EFEDE8;border-radius:999px;padding:4px;margin:0 0 14px}
+.cseg button{flex:1;border:none;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--sub);padding:9px 0;border-radius:999px;cursor:pointer;letter-spacing:.06em}
+.cseg button[aria-selected=true]{background:var(--ink);color:#fff}
+.sbhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sbn b{font-size:34px;font-weight:900;letter-spacing:.02em}.sbn span{font-size:12px;font-weight:700;margin-left:4px}
+.fl{display:flex;gap:6px;flex-wrap:wrap}
+.fl button{font:inherit;font-size:11px;font-weight:700;border:1px solid var(--hair);background:#fff;border-radius:999px;padding:6px 11px;cursor:pointer}
+.fl button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sboard{position:relative;height:min(62vh,560px);background:#F6F2E8;background-image:radial-gradient(#0000000d 1px,transparent 1.4px);background-size:14px 14px;border-radius:20px;overflow:hidden}
+.sboard .st{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));filter:drop-shadow(0 2px 2px #0002);cursor:pointer;padding:4px;border:none;background:none;animation:pop .55s cubic-bezier(.2,1.6,.4,1) both;animation-delay:var(--d,0s)}
+.sboard .st img{display:block;object-fit:contain;pointer-events:none}
+.sboard .st.fv::before{content:'♥';position:absolute;top:-4px;left:-4px;color:var(--red);font-size:13px}
+.sboard .st.new::after{content:'NEW';position:absolute;top:-8px;right:-10px;background:var(--red);color:#fff;font-size:8px;font-weight:900;padding:2px 5px;border-radius:8px}
+.sboard.selm .st{opacity:.4}.sboard.selm .st.on{opacity:1}
+.sboard.selm .st.on img{outline:2.5px solid var(--red);outline-offset:3px;border-radius:5px;background:#fff}
+@keyframes pop{0%{transform:translate(-50%,-50%) rotate(var(--r)) scale(0)}100%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1)}}
+.sboard .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:13px;color:var(--sub);padding:20px}
+.sbbar{display:flex;justify-content:flex-end;margin-top:10px}
+.sbact{position:sticky;bottom:10px;display:flex;gap:8px;align-items:center;margin-top:10px;background:#fff;border:1px solid var(--hair);border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 8px 20px -10px #0004;z-index:5}
+.sbact span{flex:1;font-size:12px;font-weight:700}
+.sbact .cta{margin:0;min-height:42px;padding:0 16px;width:auto;font-size:13px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 6px}
+.calhead h3{margin:0;font-size:18px;letter-spacing:.08em}.calhead h3 small{font-size:11px;color:var(--sub);margin-left:6px;font-weight:500}
+.cal-ar{width:34px;height:34px;border-radius:50%;border:1px solid var(--hair);background:#fff;font-size:15px;cursor:pointer}
+.calwk,.caldays{display:grid;grid-template-columns:repeat(7,1fr)}
+.calwk span{text-align:center;font-size:11px;color:var(--sub);padding:4px 0}
+.caldays button{height:58px;position:relative;border:none;background:none;font:inherit;font-size:12px;color:#c2beb6;display:flex;flex-direction:column;align-items:center;padding-top:4px;border-radius:14px;cursor:default}
+.caldays button.has{color:var(--ink);cursor:pointer}
+.caldays button img{position:absolute;bottom:4px;width:78%;height:28px;object-fit:contain;transform:rotate(var(--r))}
+.caldays button .n{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:9px;font-weight:700;display:grid;place-items:center;padding:0 3px}
+.caldays button.sel{background:#F6F2E8;outline:2px solid var(--ink)}
+.caldays button.today>span:first-child{background:var(--ink);color:#fff;border-radius:50%;width:20px;height:20px;display:grid;place-items:center}
+.calday{margin-top:12px;background:#F6F2E8;border-radius:20px;padding:14px}
+.calday:empty{display:none}
+.calday h4{margin:0 0 2px;font-size:15px}.calday p{margin:0;font-size:12px;color:var(--sub)}
+.calday .row{display:flex;gap:10px;margin-top:10px;align-items:flex-start}
+.calday .hgs{display:flex;flex-direction:column;gap:8px;width:76px;flex:none}
+.calday .hgs img{width:100%;border-radius:4px;box-shadow:0 6px 12px -6px #0005;background:#fff;cursor:pointer}
+.calday .ws{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.wt{background:#fff;border:none;border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;cursor:pointer;position:relative}
+.wt img{height:40px;max-width:100%;object-fit:contain}.wt b{font-size:11px;letter-spacing:.04em;word-break:break-all}
+.wt.fv::before{content:'♥';position:absolute;top:4px;left:7px;color:var(--red);font-size:11px}
+.zfl{margin-bottom:10px}
+.zgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.zgrid .wt{aspect-ratio:1/1.1;border:1.5px solid var(--hair);border-radius:18px;justify-content:center}
+.zgrid .wt img{height:auto;max-height:55%;max-width:86%}
+.zgrid .wt i{position:absolute;top:7px;right:9px;font-style:normal;font-size:9px;color:var(--sub)}
+.zgrid .empty,.calday .empty{grid-column:1/-1;font-size:13px;color:var(--sub);text-align:center;padding:20px 0}
+.stbox{text-align:center;max-width:340px}
+.stbox img{max-width:100%;max-height:40vh;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;border-radius:8px}
+.stbox h3{margin:12px 0 4px;font-size:20px;letter-spacing:.08em}
+#stFav[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -417,7 +473,29 @@ input[type=range]{accent-color:var(--red)}
   </div>
   <div class="coll">
     <div class="collhead"><h2>これまでの採集</h2><small id="collN"></small></div>
+    <button class="wipnote" id="wipNote" hidden></button>
+    <div class="cseg" id="cseg" role="tablist"><button data-v="stamp" aria-selected="true">スタンプ帳</button><button data-v="cal" aria-selected="false">カレンダー</button><button data-v="zukan" aria-selected="false">ずかん</button><button data-v="card" aria-selected="false">ハガキ</button></div>
+    <div class="cview" id="vStamp">
+      <div class="sbhead"><div class="sbn"><b id="sbN">0</b><span>こ拾った</span></div><div class="fl" id="sbFl"><button data-f="all" aria-pressed="true">ぜんぶ</button><button data-f="fav" aria-pressed="false">♡ お気に入り <span id="favN">0</span></button></div></div>
+      <div class="sboard" id="sboard"></div>
+      <div class="sbbar" id="sbBar"><button class="b" id="sbSel">えらぶ</button></div>
+      <div class="sbact" id="sbAct" hidden><span id="sbCnt">0こ選んでいます</span><button class="b" id="sbCancel">やめる</button><button class="cta" id="sbFav">♡ お気に入りに入れる</button></div>
+    </div>
+    <div class="cview" id="vCal" hidden>
+      <div class="calhead"><button class="cal-ar" id="calPrev" aria-label="前の月">‹</button><h3 id="calTtl"></h3><button class="cal-ar" id="calNext" aria-label="次の月">›</button></div>
+      <div class="calwk"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+      <div class="caldays" id="calDays"></div>
+      <div class="calday" id="calDay"></div>
+    </div>
+    <div class="cview" id="vZukan" hidden>
+      <div class="fl zfl" id="zkFl"><button data-f="new" aria-pressed="true">新しい順</button><button data-f="old" aria-pressed="false">古い順</button><button data-f="fav" aria-pressed="false">♡ お気に入り</button></div>
+      <div class="zgrid" id="zgrid"></div>
+    </div>
+    <div class="cview" id="vCard" hidden>
     <div class="saved" id="saved"></div>
+    </div>
+    <div class="modal" id="stModal" hidden><div class="mbox stbox"><img id="stImg" alt=""><h3 id="stName"></h3><p class="lab" id="stMeta"></p>
+      <div class="bar center"><button class="b" id="stFav">♡ お気に入り</button><button class="b" id="stClose">とじる</button></div></div></div>
     <textarea class="txt" id="ctext" readonly hidden aria-label="書き出したテキスト"></textarea>
   </div>
   <div class="homefoot"><button class="lk" id="howBtn">使いかたを見る</button><button class="b" id="qrBtn">このアプリのQRコード</button>
@@ -2187,6 +2265,122 @@ $('logOut').onclick = () => {
 $('logClr').onclick = () => { const b = $('logClr'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'ほんとうに消す（もう一度押す）'; setTimeout(() => { delete b.dataset.sure; b.textContent = '記録を消す'; }, 4000); return; }
   LOG = []; try { localStorage.removeItem(LKEY); } catch (e) {} delete b.dataset.sure; b.textContent = '記録を消す'; logUI(); };
 
+
+/* ---------------- これまでの採集：スタンプ帳・カレンダー・ずかん ----------------
+   保存した採集（残したもの）とつくりかけの、名前のついたことばをぜんぶ「スタンプ」として集める */
+const FKEY = 'kotoba-fav1';
+let FAV = new Set(); try { FAV = new Set(JSON.parse(localStorage.getItem(FKEY)) || []); } catch (e) {}
+const favSave = () => { try { localStorage.setItem(FKEY, JSON.stringify([...FAV])); } catch (e) {} };
+let STAMPS = [], cview = 'stamp', sbFilter = 'all', sbSel = null, zkSort = 'new', calM = null, calSel = null;
+const ymd = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+async function gatherStamps() {
+  const out = [];
+  loadC().forEach(c => (c.words || []).forEach((w, i) => { if (w.img) out.push({key: `c${c.id || c.at}:${i}`, img: w.img, word: w.word || '', place: w.place || '', at: c.at || c.id || 0, title: c.title || '', card: c.card || '', cid: c.id }); }));
+  let wl = []; try { wl = await wAll(); } catch (e) {}
+  wl.filter(r => !r.done).forEach(r => (r.items || []).forEach((d, i) => { if (d.img) out.push({key: `w${r.id}:${i}`, img: d.img, word: d.word || '', place: d.place || '', at: r.id, title: r.title || '', card: '', wip: true}); }));
+  out.sort((a, b) => b.at - a.at); STAMPS = out; return out;
+}
+function cviewUI() {
+  document.querySelectorAll('#cseg button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === cview));
+  $('vStamp').hidden = cview !== 'stamp'; $('vCal').hidden = cview !== 'cal'; $('vZukan').hidden = cview !== 'zukan'; $('vCard').hidden = cview !== 'card';
+  if (cview === 'stamp') renderBoard(); if (cview === 'cal') renderCal(); if (cview === 'zukan') renderZukan();
+}
+document.querySelectorAll('#cseg button').forEach(b => b.onclick = () => { cview = b.dataset.v; try { localStorage.setItem('kotoba-cview', cview); } catch (e) {} sbSel = null; cviewUI(); });
+try { cview = localStorage.getItem('kotoba-cview') || 'stamp'; } catch (e) {}
+const today0 = () => ymd(Date.now());
+function renderBoard() {
+  const B = $('sboard'); B.textContent = ''; B.classList.toggle('selm', !!sbSel);
+  const L = sbFilter === 'fav' ? STAMPS.filter(x => FAV.has(x.key)) : STAMPS;
+  $('sbN').textContent = STAMPS.length; $('favN').textContent = STAMPS.filter(x => FAV.has(x.key)).length;
+  document.querySelectorAll('#sbFl button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === sbFilter));
+  $('sbBar').hidden = !!sbSel || !L.length; $('sbAct').hidden = !sbSel;
+  if (!L.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = sbFilter === 'fav' ? '「えらぶ」から、お気に入りのことばを選んでみてください。' : 'まだ拾ったことばがありません。「はじめる」から拾ってみてください。'; B.append(e); return; }
+  const W = B.clientWidth || 340, n = L.length; let H = Math.min(innerHeight * 0.62, 560);
+  let cols = Math.max(3, Math.round(Math.sqrt(n * W / H))), rows = Math.ceil(n / cols);
+  while (rows * (W / cols) * 0.62 > H && cols < 12) { cols++; rows = Math.ceil(n / cols); }
+  H = Math.round(Math.min(H, Math.max(240, rows * (W / cols) * 0.85 + 30))); B.style.height = H + 'px';
+  const cw = W / cols, ch = (H - 24) / rows, today = today0();
+  L.forEach((x, i) => {
+    const c = i % cols, r = Math.floor(i / cols), h = (i * 2654435761) >>> 0;
+    const el = document.createElement('button'); el.className = 'st' + (FAV.has(x.key) ? ' fv' : '') + (ymd(x.at) === today ? ' new' : '') + (sbSel && sbSel.has(x.key) ? ' on' : '');
+    el.style.left = (cw * (c + .5) + ((h % 13) - 6) * cw / 60) + 'px'; el.style.top = (14 + ch * (r + .5) + (((h >> 5) % 11) - 5) * ch / 50) + 'px';
+    el.style.setProperty('--r', (((h >> 9) % 21) - 10) + 'deg'); el.style.setProperty('--d', Math.min(.6, i * 0.02) + 's'); if (sbPopped) el.style.animation = 'none';
+    const im = document.createElement('img'); im.src = x.img; im.alt = x.word; im.style.maxWidth = Math.min(cw * 0.82, 150) + 'px'; im.style.maxHeight = Math.min(ch * 0.7, 110) + 'px';
+    el.append(im); el.setAttribute('aria-label', x.word || 'ことば');
+    el.onclick = () => { if (sbSel) { sbSel.has(x.key) ? sbSel.delete(x.key) : sbSel.add(x.key); el.classList.toggle('on'); selCount(); } else openStamp(x); };
+    B.append(el);
+  });
+  sbPopped = true;
+  selCount();
+}
+var sbPopped = false;
+function selCount() { if (!sbSel) return; const n = sbSel.size, allFav = n && [...sbSel].every(k => FAV.has(k)); $('sbCnt').textContent = `${n}こ選んでいます`; $('sbFav').textContent = allFav ? '♡ お気に入りから外す' : '♡ お気に入りに入れる'; $('sbFav').disabled = !n; }
+document.querySelectorAll('#sbFl button').forEach(b => b.onclick = () => { sbFilter = b.dataset.f; renderBoard(); });
+$('sbSel').onclick = () => { sbSel = new Set(); renderBoard(); };
+$('sbCancel').onclick = () => { sbSel = null; renderBoard(); };
+$('sbFav').onclick = () => { if (!sbSel || !sbSel.size) return; const allFav = [...sbSel].every(k => FAV.has(k)); sbSel.forEach(k => allFav ? FAV.delete(k) : FAV.add(k)); favSave(); toast(allFav ? 'お気に入りから外しました' : `${sbSel.size}こをお気に入りに入れました`); sbSel = null; renderBoard(); };
+window.addEventListener('resize', () => { if (scr === 0 && cview === 'stamp') renderBoard(); });
+function openStamp(x) {
+  $('stImg').src = x.img; $('stName').textContent = x.word || '（名前なし）';
+  const d = new Date(x.at); $('stMeta').textContent = `${d.getMonth() + 1}月${d.getDate()}日に拾った` + (x.place ? '・' + x.place : '') + (x.title ? `・「${x.title}」` : x.wip ? '・つくりかけ' : '');
+  const f = $('stFav'), ui = () => { f.setAttribute('aria-pressed', FAV.has(x.key)); f.textContent = FAV.has(x.key) ? '♥ お気に入り' : '♡ お気に入りに入れる'; };
+  f.onclick = () => { FAV.has(x.key) ? FAV.delete(x.key) : FAV.add(x.key); favSave(); ui(); }; ui();
+  $('stModal').hidden = false;
+}
+$('stClose').onclick = () => { $('stModal').hidden = true; if (cview === 'stamp') renderBoard(); else if (cview === 'cal') renderCal(); else renderZukan(); };
+$('stModal').addEventListener('click', e => { if (e.target === $('stModal')) $('stClose').click(); });
+function wtile(x, showDate) {
+  const b = document.createElement('button'); b.className = 'wt' + (FAV.has(x.key) ? ' fv' : '');
+  const im = document.createElement('img'); im.src = x.img; im.alt = ''; const nm = document.createElement('b'); nm.textContent = x.word || '（名前なし）';
+  b.append(im, nm); if (showDate) { const t = document.createElement('i'); const d = new Date(x.at); t.textContent = `${d.getMonth() + 1}/${d.getDate()}`; b.append(t); }
+  b.onclick = () => openStamp(x); return b;
+}
+function renderCal() {
+  const byDay = {}; STAMPS.forEach(x => (byDay[ymd(x.at)] = byDay[ymd(x.at)] || []).push(x));
+  if (!calM) { const d = STAMPS.length ? new Date(STAMPS[0].at) : new Date(); calM = [d.getFullYear(), d.getMonth()]; }
+  const [Y, M] = calM, first = new Date(Y, M, 1).getDay(), nd = new Date(Y, M + 1, 0).getDate(), today = today0();
+  let nDays = 0, nW = 0; const w = $('calDays'); w.textContent = '';
+  for (let i = 0; i < first; i++) { const e = document.createElement('button'); e.disabled = true; w.append(e); }
+  for (let d = 1; d <= nd; d++) {
+    const k = `${Y}-${String(M + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, L = byDay[k];
+    const e = document.createElement('button'); e.className = (L ? 'has' : '') + (k === today ? ' today' : '') + (k === calSel ? ' sel' : '');
+    const sp = document.createElement('span'); sp.textContent = d; e.append(sp);
+    if (L) { nDays++; nW += L.length; const im = document.createElement('img'); im.src = L[L.length - 1].img; im.alt = ''; im.style.setProperty('--r', ((d * 37 % 17) - 8) + 'deg'); const n = document.createElement('span'); n.className = 'n'; n.textContent = L.length; e.append(im, n);
+      e.onclick = () => { calSel = k; renderCal(); }; } else e.disabled = true;
+    w.append(e);
+  }
+  $('calTtl').innerHTML = `${Y}年${M + 1}月<small>${nDays ? `${nDays}日・${nW}こ` : ''}</small>`;
+  const box = $('calDay'); box.textContent = '';
+  if (calSel && byDay[calSel] && calSel.startsWith(`${Y}-${String(M + 1).padStart(2, '0')}`)) {
+    const L = byDay[calSel], [y, m, d] = calSel.split('-').map(Number), wd = '日月火水木金土'[new Date(y, m - 1, d).getDay()];
+    const h = document.createElement('h4'); h.textContent = `${m}月${d}日（${wd}）`;
+    const cards = [...new Map(L.filter(x => x.card).map(x => [x.cid, x])).values()];
+    const p = document.createElement('p'); p.textContent = (cards.length ? cards.map(x => `「${x.title || '題なし'}」`).join('') + '・' : '') + `ことば ${L.length}こ`;
+    const row = document.createElement('div'); row.className = 'row';
+    if (cards.length) { const hg = document.createElement('div'); hg.className = 'hgs'; cards.forEach(x => { const im = document.createElement('img'); im.src = x.card; im.alt = 'ハガキ'; im.onclick = () => { const ci = loadC().findIndex(c => c.id === x.cid); if (ci >= 0) openSaved(ci); }; hg.append(im); }); row.append(hg); }
+    const ws = document.createElement('div'); ws.className = 'ws'; L.forEach(x => ws.append(wtile(x))); row.append(ws);
+    box.append(h, p, row);
+  }
+}
+$('calPrev').onclick = () => { const [y, m] = calM; calM = m ? [y, m - 1] : [y - 1, 11]; renderCal(); };
+$('calNext').onclick = () => { const [y, m] = calM; calM = m < 11 ? [y, m + 1] : [y + 1, 0]; renderCal(); };
+function renderZukan() {
+  document.querySelectorAll('#zkFl button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === zkSort));
+  let L = STAMPS.slice(); if (zkSort === 'old') L.reverse(); if (zkSort === 'fav') L = L.filter(x => FAV.has(x.key));
+  const g = $('zgrid'); g.textContent = '';
+  if (!L.length) { g.innerHTML = `<p class="empty">${zkSort === 'fav' ? 'お気に入りはまだありません。' : 'まだ拾ったことばがありません。'}</p>`; return; }
+  L.forEach(x => g.append(wtile(x, true)));
+}
+document.querySelectorAll('#zkFl button').forEach(b => b.onclick = () => { zkSort = b.dataset.f; renderZukan(); });
+async function renderColl() {
+  await gatherStamps(); sbPopped = false;
+  const wips = STAMPS.filter(x => x.wip);
+  let wn = 0; try { wn = (await wAll()).filter(r => !r.done && ((r.items || []).length || (r.photos || []).some(Boolean))).length; } catch (e) {}
+  const note = $('wipNote'); note.hidden = !wn; note.innerHTML = `つくりかけが${wn}つあります　→ つづきから<small>「ハガキ」のいちばん前から、止めたところに戻れます</small>`;
+  cviewUI();
+}
+$('wipNote').onclick = () => { cview = 'card'; cviewUI(); };
+const _renderSavedS = renderSaved; renderSaved = function () { _renderSavedS(); renderColl(); };
 /* ---------------- B: はじめて開いたときの案内 ---------------- */
 const INTRO = [
   ['ことばを拾う', '<p>街で見かけた看板や値札、張り紙のことばを、写真から指で囲んで拾い、小さなカードにして持ち帰るアプリです。</p>'],
