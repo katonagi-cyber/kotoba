@@ -470,6 +470,11 @@ input[type=range]{accent-color:var(--red)}
 .nrow .nplace{margin-top:6px;font-size:13px;padding:6px 10px;border:1px solid var(--hair);border-radius:10px;width:100%;box-sizing:border-box;background:#fbfaf7}
 .erseg .erm[aria-pressed=true]{border-color:#EA4B2A!important}
 .erseg .erm[data-m=restore][aria-pressed=true]{border-color:var(--ink)!important}
+#itemSheet .item .top{display:none!important}
+#itemSheet .savebk{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.delw{display:flex;align-items:center;gap:8px;width:100%;margin-top:14px;padding:10px 12px;border:1px solid var(--hair);border-radius:12px;background:#fff;color:var(--sub);font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.delw svg{width:18px;height:18px;flex:0 0 auto}.delw span{font-weight:700;color:var(--ink)}.delw small{margin-left:auto;font-size:10.5px}
+.delw.sure{border-color:var(--red)!important;background:#fff4f0!important}.delw.sure span,.delw.sure{color:var(--red)}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -576,7 +581,7 @@ input[type=range]{accent-color:var(--red)}
   <div class="scrapshead"><h2>拾ったことば<small id="count"></small></h2><span class="scraphint">タップで形の手入れ</span><button class="lk" id="clear">ぜんぶ消す</button></div>
   <div class="scraps" id="scraps"></div>
   <div class="bsheet" id="itemSheet" hidden>
-    <div class="bshead"><span>ことばの手入れ</span><button class="b savebk" id="itemClose">✓ 保存して戻る</button></div>
+    <div class="bshead"><span id="itemTtl">ことばの手入れ</span><button class="b savebk" id="itemClose">✓ この形で決める</button></div>
     <div id="list"></div>
   </div>
 </section>
@@ -973,13 +978,14 @@ function addItem(phIdx, lasso, word, dropCut) {
 }
 function buildItem(it) {
   const el = document.createElement('div'); el.className = 'item'; it.el = el;
-  el.innerHTML = `<div class="top"><span class="num"></span><input type="text" hidden aria-hidden="true" tabindex="-1" aria-label="ことばの名前"><button class="b del" aria-label="このことばを消す">このことばをすてる</button></div>
+  el.innerHTML = `<div class="top"><span class="num"></span><input type="text" hidden aria-hidden="true" tabindex="-1" aria-label="ことばの名前"></div>
   <div class="erwrap" data-mode="erase" data-hint="指でなぞると消えます（2本指で拡大）"><canvas class="c2" aria-label="抜き出した文字。なぞると消える。2本指で拡大"></canvas>
     <div class="ezb"><button class="zb ezin" aria-label="拡大">＋</button><button class="zb ezout" aria-label="縮小">−</button><button class="zb ezfit" aria-label="全体">⤢</button></div></div>
   <div class="erseg" role="radiogroup" aria-label="なぞったときの動き"><button class="erm" data-m="erase" role="radio" aria-pressed="true"><i class="erdot"></i><span><b>消す</b><small>なぞった所が消える</small></span></button><button class="erm" data-m="restore" role="radio" aria-pressed="false"><i class="erdot"></i><span><b>戻す</b><small>消しすぎた所が戻る</small></span></button></div>
   <div class="row thick"><span>文字の太さ</span>細<input type="range" class="kk" min="0.4" max="1.8" step="0.02" aria-label="文字の太さ">太</div>
   <div class="erfoot"><p class="erhint sub">点が消えるときは「太」、文字の中が埋まるときは「細」へ</p><button class="lk uner">↺ 消したのをぜんぶ取り消す</button></div>
   <p class="erhint" hidden>赤い丸で、いらない所をなぞると消えます</p>
+  <button class="delw del"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>このことばを消す</span><small>拾わなかったことにします</small></button>
   <details class="more" hidden><summary>向き・場所</summary>
   <div class="pair" hidden><div><canvas class="c1" aria-label="囲んだところ"></canvas></div></div>
   <div class="row" hidden><span>ペンの太さ</span>細<input type="range" class="ers" min="1" max="14" step="0.5" aria-label="消しゴムの太さ">太</div>
@@ -1047,7 +1053,8 @@ function buildItem(it) {
   c2.addEventListener('pointerleave', () => { if (!er) paint(it); });
   const erEnd = e => { eptr.delete(e.pointerId); if (epinch) { if (eptr.size < 2) epinch = null; return; } esnap = null; if (!er) return; er = null; it.ver = (it.ver || 0) + 1; paper(); };
   ew.addEventListener('pointerup', erEnd); ew.addEventListener('pointercancel', erEnd);
-  q('.del').onclick = () => { const i = items.indexOf(it); items.splice(i, 1); el.remove(); sel = Math.min(sel, items.length - 1); closeItem(); refresh(); };
+  q('.del').onclick = () => { const d = q('.del'); if (!d.dataset.sure) { d.dataset.sure = 1; d.classList.add('sure'); d.querySelector('span').textContent = 'もう一度押すと消えます'; setTimeout(() => { delete d.dataset.sure; d.classList.remove('sure'); d.querySelector('span').textContent = 'このことばを消す'; }, 3000); return; }
+    toast('ことばを1つ消しました'); const i = items.indexOf(it); items.splice(i, 1); el.remove(); sel = Math.min(sel, items.length - 1); closeItem(); refresh(); };
   el.addEventListener('pointerdown', () => { const i = items.indexOf(it); if (sel !== i) { sel = i; if (it.ph !== curPhoto) showPhoto(it.ph); else { marks(); drawPhoto(); } } });
   $('list').append(el); paint(it);
 }
@@ -1982,12 +1989,12 @@ function renderScraps() {
 }
 function openItem(i) {
   sel = i; const it = items[i]; if (it.ph !== curPhoto) showPhoto(it.ph); else { marks(); drawPhoto(); }
-  $('itemSheet').hidden = false; document.body.classList.add('sheeton'); renderScraps();
+  $('itemTtl').textContent = `${i + 1}つめのことばの手入れ`; $('itemSheet').hidden = false; document.body.classList.add('sheeton'); renderScraps();
   requestAnimationFrame(() => { if (it.ev) { it.ev.z = 1; it.ev.x = it.ev.y = 0; it.el.querySelector('.c2').style.transform = ''; } paint(it); });
 }
 function toast(t) { let e = document.querySelector('.toast'); if (!e) { e = document.createElement('div'); e.className = 'toast'; document.body.append(e); } e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 1800); }
 function closeItem() { if ($('itemSheet').hidden) return; $('itemSheet').hidden = true; document.body.classList.remove('sheeton'); renderScraps(); }
-$('itemClose').onclick = () => { closeItem(); paper(); toast('保存しました。拾ったことばに残っています'); };
+$('itemClose').onclick = () => { closeItem(); paper(); toast('この形で残しました'); };
 /* the loupe: shows what is under the finger, a little above it */
 const loupe = $('loupe'), lctx = loupe.getContext('2d');
 let lraf = 0, lev = null;
