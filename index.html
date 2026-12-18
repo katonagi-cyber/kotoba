@@ -492,6 +492,14 @@ input[type=range]{accent-color:var(--red)}
 .qname input{width:100%;box-sizing:border-box;font-size:16px;padding:9px 12px;border:1.5px solid var(--hair);border-radius:12px}
 .qname .qnb{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 .qname #qnOk{background:var(--red);color:#fff;border-color:var(--red);border-radius:999px;padding:6px 18px}.qname #qnOk:disabled{opacity:.4}
+/* 拾う：なぞって消すをやめ、囲むだけに */
+#s2 .pmode .pm{display:none!important}
+#pmHint{display:flex!important;align-items:center;gap:10px;background:#fff!important;color:var(--ink)!important;border:1.5px solid var(--ink);padding:10px 14px!important;font-size:13px!important}
+#pmHint::before{display:none}
+#pmHint .gh svg{width:52px;height:36px;display:block}
+#pmHint .gh .lp{stroke-dasharray:90;stroke-dashoffset:90;animation:lpdraw 2.4s ease-in-out infinite}
+@keyframes lpdraw{0%{stroke-dashoffset:90}55%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+#pmHint b{display:block;font-size:13.5px}#pmHint small{display:block;color:var(--sub);font-size:11px;margin-top:2px}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -582,7 +590,7 @@ input[type=range]{accent-color:var(--red)}
 <section class="scr" id="s2" hidden>
   <div class="qname" id="qname" hidden><div class="qnin"><img id="qnImg" alt=""><div class="qnf"><label for="qnInput"><b id="qnNo"></b>このことばに名前をつける</label><input type="text" id="qnInput" placeholder="名前（必須・あとでもOK）" enterkeyhint="done"></div></div><div class="qnb"><button class="lk" id="qnLater">あとで名づける</button><button class="b" id="qnOk" disabled>名づける</button></div></div>
   <div class="repickbar" id="repickBar" hidden><span id="repickTxt"></span><button class="b" id="repickCancel">やめる</button></div>
-  <div class="pickhead"><h2 class="ttl"><span class="sn">1 拾う</span>ことばを囲む</h2><p class="sub">気になることばを、指で<b>ぐるっと</b>囲んでみてください。</p></div>
+  <div class="pickhead"><h2 class="ttl"><span class="sn">1 拾う</span>ことばを囲む</h2><p class="sub">気になることばを指で<b>ぐるっと</b>囲むと、<b>スタンプ</b>になります。</p></div>
   <div class="photos" id="photos">
     <button class="phx" id="zdel" aria-label="この写真を消す" hidden>×</button><label class="up" aria-label="写真を足す">＋<input type="file" id="fileAdd" accept="image/*" multiple></label>
   </div>
@@ -595,7 +603,7 @@ input[type=range]{accent-color:var(--red)}
     <button class="b tgl" id="zpan" aria-pressed="false" hidden>動かす</button>
     <button class="b" id="zrot" aria-label="写真を右に90度回す">↻ 回す</button>
   </div>
-  <div class="pmode"><button class="b tgl pm" data-p="pick" aria-pressed="true">◯ 囲んで拾う</button><button class="b tgl pm" data-p="erase" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5l4 4-6.5 6.5H3.5L2 11.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 6l4 4M7 13h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>なぞって消す</button><button class="b undo" id="eUndo" hidden>↩ ひとつ戻す</button><button class="b undo" id="pUndo" hidden>↩ ひとつ戻す</button><span class="lab" id="pmHint">ことばを指でぐるっと囲むと拾えます。囲みをやめるときは ✕ を押します。2本指で広げると拡大</span></div>
+  <div class="pmode"><button class="b tgl pm" data-p="pick" aria-pressed="true">◯ 囲んで拾う</button><button class="b tgl pm" data-p="erase" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5l4 4-6.5 6.5H3.5L2 11.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 6l4 4M7 13h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>なぞって消す</button><button class="b undo" id="eUndo" hidden>↩ ひとつ戻す</button><button class="b undo" id="pUndo" hidden>↩ ひとつ戻す</button><span class="lab" id="pmHint"><span class="gh"><svg viewBox="0 0 44 30" aria-hidden="true"><text x="22" y="20" text-anchor="middle" font-size="13" font-weight="900" fill="currentColor">あい</text><path class="lp" d="M38 15c0 7-7.2 12-16 12S6 22 6 15 13.2 3 22 3s16 5 16 12c0 2-1 3.5-2.4 4.6" fill="none" stroke="#EA4B2A" stroke-width="2.2" stroke-linecap="round"/></svg></span><span><b>ことばを指でぐるっと囲むと、スタンプになります</b><small>2本指で広げると拡大。囲みをやめるときは ✕</small></span></span></div>
   <p class="msg" id="msg"></p>
   <div class="scrapshead"><h2>拾ったことば<small id="count"></small></h2><span class="scraphint">タップで形の手入れ</span><button class="lk" id="clear">ぜんぶ消す</button></div>
   <div class="scraps" id="scraps"></div>
@@ -1986,7 +1994,7 @@ $('eUndo').onclick = () => { const u = eUndo.pop(); if (!u) return; u.forEach(q 
 document.querySelectorAll('.pm').forEach(b => b.onclick = () => {
   pmode = b.dataset.p; document.querySelectorAll('.pm').forEach(x => x.setAttribute('aria-pressed', x === b));
   setTimeout(hintArrow, 0);
-  $('pmHint').textContent = pmode === 'pick' ? 'ことばを指でぐるっと囲むと拾えます。囲みをやめるときは ✕ を押します。2本指で広げると拡大' : '拾った文字の、いらない線や点を指でなぞると消えます。2本指で広げると拡大';
+  $('pmHint').innerHTML = "<span class=\"gh\"><svg viewBox=\"0 0 44 30\" aria-hidden=\"true\"><text x=\"22\" y=\"20\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"900\" fill=\"currentColor\">あい</text><path class=\"lp\" d=\"M38 15c0 7-7.2 12-16 12S6 22 6 15 13.2 3 22 3s16 5 16 12c0 2-1 3.5-2.4 4.6\" fill=\"none\" stroke=\"#EA4B2A\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg></span><span><b>ことばを指でぐるっと囲むと、スタンプになります</b><small>2本指で広げると拡大。囲みをやめるときは ✕</small></span>";
   $('eUndo').hidden = pmode !== 'erase' || !eUndo.length; $('pUndo').hidden = pmode !== 'pick' || !items.length; drawPhoto();
 });
 
