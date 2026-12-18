@@ -2162,7 +2162,7 @@ function applyRestore(J) {
 }
 // アプリに同梱した復元データ（restore/）を、まだ切り抜きのないことばにだけ一度あてる
 async function autoRestore() {
-  for (const f of ['r1215']) {
+  for (const f of ['r1215', 'r1218']) {
     const key = 'kotoba-restored-' + f; try { if (localStorage.getItem(key)) continue; } catch (e) {}
     try { const r = await fetch(`restore/${f}.json`, {cache: 'no-store'}); if (!r.ok) continue; const n = applyRestore(await r.json());
       if (n) { toast(`${n}このことばに切り抜きを戻しました`); try { localStorage.setItem(key, String(Date.now())); } catch (e) {} } } catch (e) {}
