@@ -481,6 +481,11 @@ input[type=range]{accent-color:var(--red)}
 #itemSheet .grab{display:flex;justify-content:center;padding:8px 0 6px;cursor:grab;touch-action:none}
 #itemSheet .grab i{width:44px;height:5px;border-radius:3px;background:#0003}
 #itemSheet .bshead{touch-action:none}
+.sbsec{margin:14px 2px 8px;font-size:13px;letter-spacing:.06em;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.sbsec span{color:var(--red)}.sbsec small{font-weight:400;font-size:10.5px;color:var(--sub);flex-basis:100%}
+.sboard.un{background:#fbfaf7;border:1.5px dashed var(--hair)}
+.sboard.un .st img{opacity:.85}
+.zsec{grid-column:1/-1;margin:12px 2px 2px;font-size:13px;letter-spacing:.06em}.zsec small{display:block;font-weight:400;font-size:10.5px;color:var(--sub)}
+.wt.un{background:#fbfaf7;border-style:dashed}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -512,7 +517,8 @@ input[type=range]{accent-color:var(--red)}
     <div class="cseg" id="cseg" role="tablist"><button data-v="stamp" aria-selected="true">スタンプ帳</button><button data-v="cal" aria-selected="false">カレンダー</button><button data-v="zukan" aria-selected="false">ずかん</button><button data-v="card" aria-selected="false">ハガキ</button></div>
     <div class="cview" id="vStamp">
       <div class="sbhead"><div class="sbn"><b id="sbN">0</b><span>こ拾った</span></div><div class="fl" id="sbFl"><button data-f="all" aria-pressed="true">ぜんぶ</button><button data-f="fav" aria-pressed="false">♡ お気に入り <span id="favN">0</span></button></div></div>
-      <div class="sboard" id="sboard"></div>
+      <h4 class="sbsec" id="sbH1">ハガキに入ったことば <span></span></h4><div class="sboard" id="sboard"></div>
+      <h4 class="sbsec" id="sbH2" hidden>ハガキに入っていないことば <span></span><small>使わなかったもの・つくりかけ</small></h4><div class="sboard un" id="sboard2" hidden></div>
       <div class="sbbar" id="sbBar"><button class="b" id="sbSel">えらぶ</button></div>
       <div class="sbact" id="sbAct" hidden><span id="sbCnt">0こ選んでいます</span><button class="b" id="sbCancel">やめる</button><button class="cta" id="sbFav">♡ お気に入りに入れる</button></div>
     </div>
@@ -1671,7 +1677,7 @@ function shrink(cv, max, type) {
 function current(img = true) {
   if (img) items.forEach(it => { if (it.stampVer !== it.ver) { it.stamp = srcOf(it); it.stampVer = it.ver; it.tints = {}; it.segs = null; } });
   return {title: $('ctitle').value.trim(), at: Date.now(),
-    words: items.map(it => ({word: it.word || '', place: it.place || '', photo: photos[it.ph].name, img: img ? shrink(it.stamp, 360) : ''}))};
+    words: items.map(it => ({word: it.word || '', place: it.place || '', photo: photos[it.ph].name, used: stamps.some(st => st.it === it), img: img ? shrink(it.stamp, 360) : ''}))};
 }
 function liveText() { $('ctext').value = items.length ? asText(current(false)) : ''; }
 
@@ -2390,11 +2396,11 @@ function textStamp(t) {
 }
 async function gatherStamps() {
   const out = [], C = loadC();
-  C.forEach(c => (c.words || []).forEach((w, i) => out.push({key: `c${c.id || c.at}:${i}`, img: w.img || textStamp(w.word), noimg: !w.img, word: w.word || '', place: w.place || '', at: c.at || c.id || 0, title: c.title || '', card: c.card || '', cid: c.id })));
+  C.forEach(c => (c.words || []).forEach((w, i) => out.push({key: `c${c.id || c.at}:${i}`, img: w.img || textStamp(w.word), noimg: !w.img, un: w.used === false, word: w.word || '', place: w.place || '', at: c.at || c.id || 0, title: c.title || '', card: c.card || '', cid: c.id })));
   let wl = []; try { wl = await wAll(); } catch (e) {}
   // 残したはずなのに「これまでの採集」に入っていない作品も、つくりかけの記録から拾い直す
   const covered = r => C.some(c => { const t = c.at || c.id || 0; return t >= r.id - 1000 && t <= (r.updated || r.id) + 120000; });
-  wl.filter(r => !r.done || !covered(r)).forEach(r => (r.items || []).forEach((d, i) => { if (d.img || d.word) out.push({key: `w${r.id}:${i}`, img: d.img || textStamp(d.word), noimg: !d.img, word: d.word || '', place: d.place || '', at: r.id, title: r.title || '', card: '', wip: !r.done}); }));
+  wl.filter(r => !r.done || !covered(r)).forEach(r => (r.items || []).forEach((d, i) => { if (d.img || d.word) out.push({key: `w${r.id}:${i}`, img: d.img || textStamp(d.word), noimg: !d.img, un: true, word: d.word || '', place: d.place || '', at: r.id, title: r.title || '', card: '', wip: !r.done}); }));
   out.sort((a, b) => b.at - a.at); STAMPS = out; return out;
 }
 function cviewUI() {
@@ -2406,29 +2412,35 @@ document.querySelectorAll('#cseg button').forEach(b => b.onclick = () => { cview
 try { cview = localStorage.getItem('kotoba-cview') || 'stamp'; } catch (e) {}
 const today0 = () => ymd(Date.now());
 function renderBoard() {
-  const B = $('sboard'); B.textContent = ''; B.classList.toggle('selm', !!sbSel);
   const L = sbFilter === 'fav' ? STAMPS.filter(x => FAV.has(x.key)) : STAMPS;
   $('sbN').textContent = STAMPS.length; $('favN').textContent = STAMPS.filter(x => FAV.has(x.key)).length;
   document.querySelectorAll('#sbFl button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === sbFilter));
   $('sbBar').hidden = !!sbSel || !L.length; $('sbAct').hidden = !sbSel;
-  if (!L.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = sbFilter === 'fav' ? '「えらぶ」から、お気に入りのことばを選んでみてください。' : 'まだ拾ったことばがありません。「はじめる」から拾ってみてください。'; B.append(e); return; }
+  const A = L.filter(x => !x.un), U = L.filter(x => x.un), split = U.length > 0 && A.length > 0;
+  $('sbH1').hidden = !split; $('sbH2').hidden = !split; $('sboard2').hidden = !split;
+  $('sbH1').querySelector('span').textContent = A.length; $('sbH2').querySelector('span').textContent = U.length;
+  if (split) { layBoard($('sboard'), A, 0); layBoard($('sboard2'), U, A.length); } else layBoard($('sboard'), L, 0);
+  sbPopped = true;
+  selCount();
+}
+function layBoard(B, L, i0) {
+  B.textContent = ''; B.classList.toggle('selm', !!sbSel);
+  if (!L.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = sbFilter === 'fav' ? '「えらぶ」から、お気に入りのことばを選んでみてください。' : 'まだ拾ったことばがありません。'; B.append(e); B.style.height = '240px'; return; }
   const W = B.clientWidth || 340, n = L.length; let H = Math.min(innerHeight * 0.62, 560);
   let cols = Math.max(3, Math.round(Math.sqrt(n * W / H))), rows = Math.ceil(n / cols);
   while (rows * (W / cols) * 0.62 > H && cols < 12) { cols++; rows = Math.ceil(n / cols); }
-  H = Math.round(Math.min(H, Math.max(240, rows * (W / cols) * 0.85 + 30))); B.style.height = H + 'px';
+  H = Math.round(Math.min(H, Math.max(n <= 3 ? 150 : 240, rows * (W / cols) * 0.85 + 30))); B.style.height = H + 'px';
   const cw = W / cols, ch = (H - 24) / rows, today = today0();
   L.forEach((x, i) => {
-    const c = i % cols, r = Math.floor(i / cols), h = (i * 2654435761) >>> 0;
+    const c = i % cols, r = Math.floor(i / cols), h = ((i + i0) * 2654435761) >>> 0;
     const el = document.createElement('button'); el.className = 'st' + (FAV.has(x.key) ? ' fv' : '') + (ymd(x.at) === today ? ' new' : '') + (sbSel && sbSel.has(x.key) ? ' on' : '');
     el.style.left = (cw * (c + .5) + ((h % 13) - 6) * cw / 60) + 'px'; el.style.top = (14 + ch * (r + .5) + (((h >> 5) % 11) - 5) * ch / 50) + 'px';
-    el.style.setProperty('--r', (((h >> 9) % 21) - 10) + 'deg'); el.style.setProperty('--d', Math.min(.6, i * 0.02) + 's'); if (sbPopped) el.style.animation = 'none';
-    const im = document.createElement('img'); im.src = x.img; im.alt = x.word; im.style.maxWidth = Math.min(cw * 0.82, 150) + 'px'; im.style.maxHeight = Math.min(ch * 0.7, 110) + 'px';
+    el.style.setProperty('--r', (((h >> 9) % 21) - 10) + 'deg'); el.style.setProperty('--d', Math.min(.6, (i + i0) * 0.02) + 's'); if (sbPopped) el.style.animation = 'none';
+    const im = document.createElement('img'); im.src = x.img; im.alt = x.word; im.style.maxWidth = Math.min(cw * 0.72, 140) + 'px'; im.style.maxHeight = Math.min(ch * 0.62, 100) + 'px';
     el.append(im); el.setAttribute('aria-label', x.word || 'ことば');
     el.onclick = () => { if (sbSel) { sbSel.has(x.key) ? sbSel.delete(x.key) : sbSel.add(x.key); el.classList.toggle('on'); selCount(); } else openStamp(x); };
     B.append(el);
   });
-  sbPopped = true;
-  selCount();
 }
 var sbPopped = false;
 function selCount() { if (!sbSel) return; const n = sbSel.size, allFav = n && [...sbSel].every(k => FAV.has(k)); $('sbCnt').textContent = `${n}こ選んでいます`; $('sbFav').textContent = allFav ? '♡ お気に入りから外す' : '♡ お気に入りに入れる'; $('sbFav').disabled = !n; }
@@ -2442,7 +2454,7 @@ function openStamp(x) {
   const d = new Date(x.at); $('stMeta').textContent = `${d.getMonth() + 1}月${d.getDate()}日に拾った` + (x.place ? '・' + x.place : '') + (x.title ? `・「${x.title}」` : x.wip ? '・つくりかけ' : '');
   const f = $('stFav'), ui = () => { f.setAttribute('aria-pressed', FAV.has(x.key)); f.textContent = FAV.has(x.key) ? '♥ お気に入り' : '♡ お気に入りに入れる'; };
   f.onclick = () => { FAV.has(x.key) ? FAV.delete(x.key) : FAV.add(x.key); favSave(); ui(); }; ui();
-  $('stRepickBox').hidden = x.cid == null; $('stRepickBox').classList.toggle('mini', !x.noimg); $('stRepick').textContent = x.noimg ? '写真から拾い直す' : '写真から拾い直す（切り抜きをやり直す）';
+  $('stRepickBox').hidden = true; $('stRepickBox').classList.toggle('mini', !x.noimg); $('stRepick').textContent = x.noimg ? '写真から拾い直す' : '写真から拾い直す（切り抜きをやり直す）';
   $('stRepick').onclick = () => { REPICK = {cid: x.cid, i: +x.key.split(':')[1], word: x.word || 'ことば', ph: -1}; $('repickFile').click(); };
   $('stModal').hidden = false;
 }
@@ -2471,7 +2483,7 @@ $('repickCancel').onclick = () => repickEnd();
 $('stClose').onclick = () => { $('stModal').hidden = true; if (cview === 'stamp') renderBoard(); else if (cview === 'cal') renderCal(); else renderZukan(); };
 $('stModal').addEventListener('click', e => { if (e.target === $('stModal')) $('stClose').click(); });
 function wtile(x, showDate) {
-  const b = document.createElement('button'); b.className = 'wt' + (FAV.has(x.key) ? ' fv' : '');
+  const b = document.createElement('button'); b.className = 'wt' + (FAV.has(x.key) ? ' fv' : '') + (x.un ? ' un' : '');
   const im = document.createElement('img'); im.src = x.img; im.alt = ''; const nm = document.createElement('b'); nm.textContent = x.word || '（名前なし）';
   b.append(im, nm); if (showDate) { const t = document.createElement('i'); const d = new Date(x.at); t.textContent = `${d.getMonth() + 1}/${d.getDate()}`; b.append(t); }
   b.onclick = () => openStamp(x); return b;
@@ -2510,7 +2522,11 @@ function renderZukan() {
   let L = STAMPS.slice(); if (zkSort === 'old') L.reverse(); if (zkSort === 'fav') L = L.filter(x => FAV.has(x.key));
   const g = $('zgrid'); g.textContent = '';
   if (!L.length) { g.innerHTML = `<p class="empty">${zkSort === 'fav' ? 'お気に入りはまだありません。' : 'まだ拾ったことばがありません。'}</p>`; return; }
-  L.forEach(x => g.append(wtile(x, true)));
+  const A = L.filter(x => !x.un), U = L.filter(x => x.un);
+  if (A.length && U.length) {
+    const h1 = document.createElement('h4'); h1.className = 'zsec'; h1.textContent = `ハガキに入ったことば ${A.length}`; g.append(h1); A.forEach(x => g.append(wtile(x, true)));
+    const h2 = document.createElement('h4'); h2.className = 'zsec'; h2.innerHTML = `ハガキに入っていないことば ${U.length}<small>使わなかったもの・つくりかけ</small>`; g.append(h2); U.forEach(x => g.append(wtile(x, true)));
+  } else L.forEach(x => g.append(wtile(x, true)));
 }
 document.querySelectorAll('#zkFl button').forEach(b => b.onclick = () => { zkSort = b.dataset.f; renderZukan(); });
 async function renderColl() {
