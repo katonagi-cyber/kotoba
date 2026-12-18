@@ -486,6 +486,12 @@ input[type=range]{accent-color:var(--red)}
 .sboard.un .st img{opacity:.85}
 .zsec{grid-column:1/-1;margin:12px 2px 2px;font-size:13px;letter-spacing:.06em}.zsec small{display:block;font-weight:400;font-size:10.5px;color:var(--sub)}
 .wt.un{background:#fbfaf7;border-style:dashed}
+.qname{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:12;background:#fff;border:1.5px solid var(--ink);border-radius:18px;padding:12px;box-shadow:0 8px 24px #0002;max-width:520px;margin:0 auto}
+.qname .qnin{display:flex;gap:10px;align-items:center}.qname img{width:72px;height:56px;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/10px 10px;border-radius:8px;flex:0 0 auto}
+.qname .qnf{flex:1;min-width:0}.qname label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}.qname label b{color:var(--red);margin-right:6px}
+.qname input{width:100%;box-sizing:border-box;font-size:16px;padding:9px 12px;border:1.5px solid var(--hair);border-radius:12px}
+.qname .qnb{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.qname #qnOk{background:var(--red);color:#fff;border-color:var(--red);border-radius:999px;padding:6px 18px}.qname #qnOk:disabled{opacity:.4}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -574,6 +580,7 @@ input[type=range]{accent-color:var(--red)}
 
 <!-- ② 拾う -->
 <section class="scr" id="s2" hidden>
+  <div class="qname" id="qname" hidden><div class="qnin"><img id="qnImg" alt=""><div class="qnf"><label for="qnInput"><b id="qnNo"></b>このことばに名前をつける</label><input type="text" id="qnInput" placeholder="名前（必須・あとでもOK）" enterkeyhint="done"></div></div><div class="qnb"><button class="lk" id="qnLater">あとで名づける</button><button class="b" id="qnOk" disabled>名づける</button></div></div>
   <div class="repickbar" id="repickBar" hidden><span id="repickTxt"></span><button class="b" id="repickCancel">やめる</button></div>
   <div class="pickhead"><h2 class="ttl"><span class="sn">1 拾う</span>ことばを囲む</h2><p class="sub">気になることばを、指で<b>ぐるっと</b>囲んでみてください。</p></div>
   <div class="photos" id="photos">
@@ -1819,6 +1826,7 @@ function nextUI() {
   $('nextBtn').textContent = n[0]; $('nextBtn').disabled = !n[1]();
 }
 function goTo(n, push = true) {
+  if (n !== 2 && $('qname')) qnClose();
   setTimeout(() => { placeDel(); hintArrow(); }, 60);
   if (n === 4 && !stamps.length) n = 3;
   if ((n === 3 || n === 4 || n === 5) && !items.length) n = 2;
@@ -2001,6 +2009,7 @@ function renderScraps() {
 }
 function openItem(i) {
   sel = i; const it = items[i]; if (it.ph !== curPhoto) showPhoto(it.ph); else { marks(); drawPhoto(); }
+  if ($('qname')) qnClose();
   $('itemTtl').textContent = `${i + 1}つめのことばの手入れ`; $('itemSheet').hidden = false; document.body.classList.add('sheeton'); renderScraps();
   requestAnimationFrame(() => { if (it.ev) { it.ev.z = 1; it.ev.x = it.ev.y = 0; it.el.querySelector('.c2').style.transform = ''; } paint(it); });
 }
@@ -2250,7 +2259,20 @@ const wNow = () => { if (wTouched && !wRestoring && scr !== 0) { clearTimeout(wT
 addEventListener('pagehide', wNow);
 document.addEventListener('visibilitychange', () => { if (document.hidden) wNow(); });
 const _goToW = goTo; goTo = function (n, push) { const t = document.querySelector('.toast'); if (t) t.classList.remove('on'); _goToW(n, push); if (wTouched) wQueue(true); };
-const _addItemW = addItem; addItem = function (...a) { _addItemW(...a); if (!wRestoring) toast(`拾いました（${items.length}こ目）`); };
+const _addItemW = addItem; addItem = function (...a) { const n0 = items.length; _addItemW(...a); if (!wRestoring && items.length > n0) { toast(`拾いました（${items.length}こ目）`); quickName(items[items.length - 1]); } };
+// 拾った直後に、その場で名前を聞く（あとでもよい。全部に名前がつくまで「残す」へは進めない）
+function quickName(it) {
+  const q = $('qname'), inp = $('qnInput'); q.hidden = false; q._it = it;
+  try { $('qnImg').src = wThumb(it); } catch (e) { $('qnImg').removeAttribute('src'); }
+  $('qnNo').textContent = `${items.indexOf(it) + 1}こ目`; inp.value = it.word || ''; qnUI(); setTimeout(() => inp.focus(), 60);
+}
+function qnUI() { $('qnOk').disabled = !$('qnInput').value.trim(); }
+function qnClose() { const q = $('qname'); q.hidden = true; q._it = null; $('qnInput').blur(); }
+$('qnInput').addEventListener('input', qnUI);
+$('qnInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('qnOk').click(); } });
+$('qnOk').onclick = () => { const it = $('qname')._it, v = $('qnInput').value.trim(); if (!it || !v) return; it.word = v;
+  const si = it.el && it.el.querySelector('.top input[type=text]'); if (si) si.value = v; qnClose(); refresh(); try { renderNames(); } catch (e) {} toast(`「${v}」と名づけました`); };
+$('qnLater').onclick = () => qnClose();
 const _nextUIW = nextUI; nextUI = function () { _nextUIW(); if (scr === 2 && items.length) $('nextBtn').textContent = `${items.length}こに名前をつける →`; if (scr === 5 && items.length && unnamed()) $('nextBtn').textContent = `あと${unnamed()}こ、名前をつけると進めます`; };
 const _openToolW = openTool; openTool = function (t) { _openToolW(t); if (t && scr === 3) requestAnimationFrame(() => { const r = $('cardStage').getBoundingClientRect(), top = ($('top').offsetHeight || 0) + 6; scrollBy({top: r.top - top, behavior: 'smooth'}); }); };
 $('again').addEventListener('click', () => { workId = null; wTouched = false; clearTimeout(wT); }, true);
