@@ -1855,10 +1855,9 @@ function renderNames() {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const nx = w.querySelectorAll('input')[i + 1]; if (nx) nx.focus(); else inp.blur(); } });
     const meta = document.createElement('div'); meta.className = 'nmeta';
     const no = document.createElement('span'); no.textContent = `${i + 1}つめ` + (photos[it.ph] && photos[it.ph].name ? `・${photos[it.ph].name}` : '');
-    const care = document.createElement('button'); care.className = 'lk'; care.textContent = '形を手入れする'; care.onclick = () => { goTo(2); openItem(i); };
     const pl = document.createElement('input'); pl.type = 'text'; pl.className = 'nplace'; pl.value = it.place || ''; pl.placeholder = '拾った場所（なくてもOK）'; pl.setAttribute('aria-label', `${i + 1}つめのことばを拾った場所`);
     pl.addEventListener('input', () => { it.place = pl.value; const sp = it.el && it.el.querySelector('.place'); if (sp) sp.value = pl.value; });
-    meta.append(no, care); box.append(inp, pl, meta); r.append(im, box); w.append(r);
+    meta.append(no); box.append(inp, pl, meta); r.append(im, box); w.append(r);
   });
   nameLeft();
 }
