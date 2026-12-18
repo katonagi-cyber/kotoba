@@ -500,6 +500,10 @@ input[type=range]{accent-color:var(--red)}
 #pmHint .gh .lp{stroke-dasharray:90;stroke-dashoffset:90;animation:lpdraw 2.4s ease-in-out infinite}
 @keyframes lpdraw{0%{stroke-dashoffset:90}55%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
 #pmHint b{display:block;font-size:13.5px}#pmHint small{display:block;color:var(--sub);font-size:11px;margin-top:2px}
+#itemSheet .namebox{margin:4px 0 6px}
+#itemSheet .namebox label{display:block;font-size:11.5px;color:var(--sub);margin-bottom:4px;letter-spacing:.06em}
+#itemSheet .namebox input{width:100%;box-sizing:border-box;font-size:17px;font-weight:700;padding:10px 14px;border:1.5px solid var(--ink);border-radius:14px}
+#itemSheet .namebox input:placeholder-shown{border-color:var(--red)}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -588,7 +592,7 @@ input[type=range]{accent-color:var(--red)}
 
 <!-- ② 拾う -->
 <section class="scr" id="s2" hidden>
-  <div class="qname" id="qname" hidden><div class="qnin"><img id="qnImg" alt=""><div class="qnf"><label for="qnInput"><b id="qnNo"></b>このことばに名前をつける</label><input type="text" id="qnInput" placeholder="名前（必須・あとでもOK）" enterkeyhint="done"></div></div><div class="qnb"><button class="lk" id="qnLater">あとで名づける</button><button class="b" id="qnOk" disabled>名づける</button></div></div>
+  <div class="qname" id="qname" hidden data-old><div class="qnin"><img id="qnImg" alt=""><div class="qnf"><label for="qnInput"><b id="qnNo"></b>このことばに名前をつける</label><input type="text" id="qnInput" placeholder="名前（必須・あとでもOK）" enterkeyhint="done"></div></div><div class="qnb"><button class="lk" id="qnLater">あとで名づける</button><button class="b" id="qnOk" disabled>名づける</button></div></div>
   <div class="repickbar" id="repickBar" hidden><span id="repickTxt"></span><button class="b" id="repickCancel">やめる</button></div>
   <div class="pickhead"><h2 class="ttl"><span class="sn">1 拾う</span>ことばを囲む</h2><p class="sub">気になることばを指で<b>ぐるっと</b>囲むと、<b>スタンプ</b>になります。</p></div>
   <div class="photos" id="photos">
@@ -609,7 +613,8 @@ input[type=range]{accent-color:var(--red)}
   <div class="scraps" id="scraps"></div>
   <div class="bsheet" id="itemSheet" hidden>
     <div class="grab" aria-hidden="true"><i></i></div>
-    <div class="bshead"><span id="itemTtl">ことばの手入れ</span><button class="b savebk" id="itemClose">✓ この形で決める</button></div>
+    <div class="bshead"><span id="itemTtl">ことばの手入れ</span><button class="b savebk" id="itemClose">✓ 決める</button></div>
+    <div class="namebox"><label for="itemName">このことばの名前</label><input type="text" id="itemName" placeholder="名前をつける（あとでもOK）" enterkeyhint="done" autocomplete="off"></div>
     <div id="list"></div>
   </div>
 </section>
@@ -2018,7 +2023,7 @@ function renderScraps() {
 function openItem(i) {
   sel = i; const it = items[i]; if (it.ph !== curPhoto) showPhoto(it.ph); else { marks(); drawPhoto(); }
   if ($('qname')) qnClose();
-  $('itemTtl').textContent = `${i + 1}つめのことばの手入れ`; $('itemSheet').hidden = false; document.body.classList.add('sheeton'); renderScraps();
+  $('itemTtl').textContent = `${i + 1}こ目のことば`; $('itemName').value = it.word || ''; $('itemSheet').hidden = false; document.body.classList.add('sheeton'); renderScraps();
   requestAnimationFrame(() => { if (it.ev) { it.ev.z = 1; it.ev.x = it.ev.y = 0; it.el.querySelector('.c2').style.transform = ''; } paint(it); });
 }
 function toast(t) { let e = document.querySelector('.toast'); if (!e) { e = document.createElement('div'); e.className = 'toast'; document.body.append(e); } e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 1800); }
@@ -2034,7 +2039,7 @@ function toast(t) { let e = document.querySelector('.toast'); if (!e) { e = docu
   sh.querySelectorAll('.grab, .bshead').forEach(h => { h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move); h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end); });
 }
 function closeItem() { if ($('itemSheet').hidden) return; $('itemSheet').hidden = true; document.body.classList.remove('sheeton'); renderScraps(); }
-$('itemClose').onclick = () => { closeItem(); paper(); toast('この形で残しました'); };
+$('itemClose').onclick = () => { const it = items[sel]; closeItem(); paper(); try { renderNames(); } catch (e) {} refresh(); toast(it && (it.word || '').trim() ? `「${it.word.trim()}」を拾いました` : '拾いました。名前はあとでつけられます'); };
 /* the loupe: shows what is under the finger, a little above it */
 const loupe = $('loupe'), lctx = loupe.getContext('2d');
 let lraf = 0, lev = null;
@@ -2269,18 +2274,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) wNow(
 const _goToW = goTo; goTo = function (n, push) { const t = document.querySelector('.toast'); if (t) t.classList.remove('on'); _goToW(n, push); if (wTouched) wQueue(true); };
 const _addItemW = addItem; addItem = function (...a) { const n0 = items.length; _addItemW(...a); if (!wRestoring && items.length > n0) { toast(`拾いました（${items.length}こ目）`); quickName(items[items.length - 1]); } };
 // 拾った直後に、その場で名前を聞く（あとでもよい。全部に名前がつくまで「残す」へは進めない）
-function quickName(it) {
-  const q = $('qname'), inp = $('qnInput'); q.hidden = false; q._it = it;
-  try { $('qnImg').src = wThumb(it); } catch (e) { $('qnImg').removeAttribute('src'); }
-  $('qnNo').textContent = `${items.indexOf(it) + 1}こ目`; inp.value = it.word || ''; qnUI(); setTimeout(() => inp.focus(), 60);
-}
-function qnUI() { $('qnOk').disabled = !$('qnInput').value.trim(); }
-function qnClose() { const q = $('qname'); q.hidden = true; q._it = null; $('qnInput').blur(); }
-$('qnInput').addEventListener('input', qnUI);
-$('qnInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('qnOk').click(); } });
-$('qnOk').onclick = () => { const it = $('qname')._it, v = $('qnInput').value.trim(); if (!it || !v) return; it.word = v;
-  const si = it.el && it.el.querySelector('.top input[type=text]'); if (si) si.value = v; qnClose(); refresh(); try { renderNames(); } catch (e) {} toast(`「${v}」と名づけました`); };
-$('qnLater').onclick = () => qnClose();
+function quickName(it) { $('msg').textContent = ''; openItem(items.indexOf(it)); }
+function qnClose() {}
+$('itemName').addEventListener('input', e => { const it = items[sel]; if (!it) return; it.word = e.target.value;
+  const si = it.el && it.el.querySelector('.top input[type=text]'); if (si) si.value = it.word; nextUI && nextUI(); });
+$('itemName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 const _nextUIW = nextUI; nextUI = function () { _nextUIW(); if (scr === 2 && items.length) $('nextBtn').textContent = `${items.length}こに名前をつける →`; if (scr === 5 && items.length && unnamed()) $('nextBtn').textContent = `あと${unnamed()}こ、名前をつけると進めます`; };
 const _openToolW = openTool; openTool = function (t) { _openToolW(t); if (t && scr === 3) requestAnimationFrame(() => { const r = $('cardStage').getBoundingClientRect(), top = ($('top').offsetHeight || 0) + 6; scrollBy({top: r.top - top, behavior: 'smooth'}); }); };
 $('again').addEventListener('click', () => { workId = null; wTouched = false; clearTimeout(wT); }, true);
