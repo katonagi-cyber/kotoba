@@ -476,6 +476,11 @@ input[type=range]{accent-color:var(--red)}
 .delw svg{width:18px;height:18px;flex:0 0 auto}.delw span{font-weight:700;color:var(--ink)}.delw small{margin-left:auto;font-size:10.5px}
 .delw.sure{border-color:var(--red)!important;background:#fff4f0!important}.delw.sure span,.delw.sure{color:var(--red)}
 .diagbox .dimp{margin-top:12px;padding:10px;border:1.5px dashed var(--hair);border-radius:12px;font-size:12px}.diagbox .dimp p{margin:0 0 8px;color:var(--sub)}.diagbox .dimp label{display:inline-flex;cursor:pointer}
+#itemSheet{border-radius:20px 20px 0 0;padding-top:4px!important;transition:transform .22s ease}
+#itemSheet.drag{transition:none}
+#itemSheet .grab{display:flex;justify-content:center;padding:8px 0 6px;cursor:grab;touch-action:none}
+#itemSheet .grab i{width:44px;height:5px;border-radius:3px;background:#0003}
+#itemSheet .bshead{touch-action:none}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -582,6 +587,7 @@ input[type=range]{accent-color:var(--red)}
   <div class="scrapshead"><h2>拾ったことば<small id="count"></small></h2><span class="scraphint">タップで形の手入れ</span><button class="lk" id="clear">ぜんぶ消す</button></div>
   <div class="scraps" id="scraps"></div>
   <div class="bsheet" id="itemSheet" hidden>
+    <div class="grab" aria-hidden="true"><i></i></div>
     <div class="bshead"><span id="itemTtl">ことばの手入れ</span><button class="b savebk" id="itemClose">✓ この形で決める</button></div>
     <div id="list"></div>
   </div>
@@ -1994,6 +2000,17 @@ function openItem(i) {
   requestAnimationFrame(() => { if (it.ev) { it.ev.z = 1; it.ev.x = it.ev.y = 0; it.el.querySelector('.c2').style.transform = ''; } paint(it); });
 }
 function toast(t) { let e = document.querySelector('.toast'); if (!e) { e = document.createElement('div'); e.className = 'toast'; document.body.append(e); } e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 1800); }
+
+// 手入れシート：上のつまみ（見出し）を下へスワイプすると閉じる
+{
+  const sh = $('itemSheet'); let d0 = null, dy = 0;
+  const start = e => { if (e.target.closest('button')) return; d0 = e.clientY; dy = 0; sh.classList.add('drag'); e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); };
+  const move = e => { if (d0 == null) return; dy = Math.max(0, e.clientY - d0); sh.style.transform = `translateY(${dy}px)`; };
+  const end = () => { if (d0 == null) return; d0 = null; sh.classList.remove('drag');
+    if (dy > Math.min(120, sh.offsetHeight * 0.25)) { sh.style.transform = `translateY(${sh.offsetHeight}px)`; setTimeout(() => { sh.style.transform = ''; $('itemClose').click(); }, 200); }
+    else sh.style.transform = ''; };
+  sh.querySelectorAll('.grab, .bshead').forEach(h => { h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move); h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end); });
+}
 function closeItem() { if ($('itemSheet').hidden) return; $('itemSheet').hidden = true; document.body.classList.remove('sheeton'); renderScraps(); }
 $('itemClose').onclick = () => { closeItem(); paper(); toast('この形で残しました'); };
 /* the loupe: shows what is under the finger, a little above it */
