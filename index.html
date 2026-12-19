@@ -649,6 +649,19 @@ html.erdone .erdemo{display:none}
 @keyframes coachIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 .coachring{position:fixed;z-index:25;border:3px dashed #EA4B2A;border-radius:50%;pointer-events:none;box-shadow:0 0 0 4px #fff8;animation:ringPulse 1.4s ease-in-out infinite}
 @keyframes ringPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+.sboard .st.unst img{opacity:.5}
+.sboard .st.wipst{outline:1.5px dashed var(--ink);outline-offset:2px;border-radius:6px}
+.dgrp{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding-top:10px;border-top:1px solid #e6e0d2}
+.dgrp .dhg{width:58px;flex:0 0 58px;border:1px solid #ddd6c8;background:#fff;cursor:pointer;display:block}
+.dgrp .dbody{flex:1;min-width:0}
+.dgrp .dttl{display:block;font-size:13px;margin-bottom:4px}.dgrp .dttl small{font-weight:400;color:var(--sub);font-size:11px;margin-left:6px}
+.dgrp .dws{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+.dgrp .dws>*{flex:0 0 auto}
+.dgrp.unused .dws img{opacity:.55}
+.dgrp.wipg .dws .wt{outline:1.5px dashed var(--ink);outline-offset:-2px}
+.dgrp .wt{width:86px;padding:6px 4px}.dgrp .wt img{max-width:76px;max-height:40px;object-fit:contain}.dgrp .wt b{font-size:11px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wt.un:not(.wipt){border:none!important;outline:none!important}.zgrid .wt.un:not(.wipt){border:1.5px solid var(--hair)!important}.wt.un:not(.wipt) img{opacity:.55}.wt.wipt{outline:1.5px dashed var(--ink)!important;outline-offset:-2px}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -689,7 +702,7 @@ html.erdone .erdemo{display:none}
     <div class="cview" id="vStamp">
       <div class="sbhead"><div class="sbn"><b id="sbN">0</b><span>こ拾った</span></div></div>
       <h4 class="sbsec" id="sbH1">ハガキに入ったことば <span></span></h4><div class="sboard" id="sboard"></div>
-      <h4 class="sbsec" id="sbH2" hidden>ハガキに入っていないことば <span></span><small>使わなかったもの・つくりかけ</small></h4><div class="sboard un" id="sboard2" hidden></div>
+      <h4 class="sbsec" id="sbH2" hidden>ハガキに入っていないことば <span></span><small>うすい＝使わなかった　点線＝つくりかけ</small></h4><div class="sboard un" id="sboard2" hidden></div>
       <div class="sbbar" id="sbBar"><button class="b" id="sbSel">えらぶ</button></div>
       <div class="sbact" id="sbAct" hidden><span id="sbCnt">0こ選んでいます</span><button class="b" id="sbCancel">やめる</button><button class="cta" id="sbFav">♡ お気に入りに入れる</button></div>
     </div>
@@ -2756,6 +2769,12 @@ document.querySelectorAll('#cFl button').forEach(b => b.onclick = () => { cFilte
 document.querySelectorAll('#cseg button').forEach(b => b.onclick = () => { cview = b.dataset.v; try { localStorage.setItem('kotoba-cview', cview); } catch (e) {} sbSel = null; cviewUI(); });
 try { cview = localStorage.getItem('kotoba-cview') || 'card'; if (cview === 'cal') cview = 'card'; } catch (e) {}
 const today0 = () => ymd(Date.now());
+let SBSEEN0 = null;   // NEW は「前にスタンプ帳を見たとき」より後に拾ったものだけ
+function sbSeen() {
+  if (SBSEEN0 == null) { let v = 0; try { v = +localStorage.getItem('kotoba-sbseen') || 0; } catch (e) {} SBSEEN0 = v || new Date(new Date().toDateString()).getTime(); }
+  try { localStorage.setItem('kotoba-sbseen', String(Date.now())); } catch (e) {}
+  return SBSEEN0;
+}
 function renderBoard() {
   const L = cpick(STAMPS); sbFilter = cFilter === 'fav' ? 'fav' : 'all';
   $('sbN').textContent = L.length;
@@ -2774,10 +2793,10 @@ function layBoard(B, L, i0) {
   let cols = Math.max(3, Math.round(Math.sqrt(n * W / H))), rows = Math.ceil(n / cols);
   while (rows * (W / cols) * 0.62 > H && cols < 12) { cols++; rows = Math.ceil(n / cols); }
   H = Math.round(Math.min(H, Math.max(n <= 3 ? 150 : 240, rows * (W / cols) * 0.85 + 30))); B.style.height = H + 'px';
-  const cw = W / cols, ch = (H - 24) / rows, today = today0();
+  const cw = W / cols, ch = (H - 24) / rows, seen = sbSeen();
   L.forEach((x, i) => {
     const c = i % cols, r = Math.floor(i / cols), h = ((i + i0) * 2654435761) >>> 0;
-    const el = document.createElement('button'); el.className = 'st' + (FAV.has(x.key) ? ' fv' : '') + (ymd(x.at) === today ? ' new' : '') + (sbSel && sbSel.has(x.key) ? ' on' : '');
+    const el = document.createElement('button'); el.className = 'st' + (FAV.has(x.key) ? ' fv' : '') + (x.at > seen ? ' new' : '') + (x.wip ? ' wipst' : x.un ? ' unst' : '') + (sbSel && sbSel.has(x.key) ? ' on' : '');
     el.style.left = (cw * (c + .5) + ((h % 13) - 6) * cw / 60) + 'px'; el.style.top = (14 + ch * (r + .5) + (((h >> 5) % 11) - 5) * ch / 50) + 'px';
     el.style.setProperty('--r', (((h >> 9) % 21) - 10) + 'deg'); el.style.setProperty('--d', Math.min(.6, (i + i0) * 0.02) + 's'); if (sbPopped) el.style.animation = 'none';
     const im = document.createElement('img'); im.src = x.img; im.alt = x.word; im.style.maxWidth = Math.min(cw * 0.72, 140) + 'px'; im.style.maxHeight = Math.min(ch * 0.62, 100) + 'px';
@@ -2835,7 +2854,7 @@ function swipeNav(el, prev, next) { let x0 = null, y0 = 0;
 swipeNav($('stModal'), () => $('stPrev'), () => $('stNext'));
 swipeNav($('svModal'), () => $('svBox').querySelector('.navar'), () => $('svBox').querySelectorAll('.navar')[1]);
 function wtile(x, showDate, list) {
-  const b = document.createElement('button'); b.className = 'wt' + (FAV.has(x.key) ? ' fv' : '') + (x.un ? ' un' : '');
+  const b = document.createElement('button'); b.className = 'wt' + (FAV.has(x.key) ? ' fv' : '') + (x.un ? ' un' : '') + (x.wip ? ' wipt' : '');
   const im = document.createElement('img'); im.src = x.img; im.alt = ''; const nm = document.createElement('b'); nm.textContent = x.word || '（名前なし）';
   b.append(im, nm); if (showDate) { const t = document.createElement('i'); const d = new Date(x.at); t.textContent = `${d.getMonth() + 1}/${d.getDate()}`; b.append(t); }
   b.onclick = () => { if (list) NAVL = list; openStamp(x); }; return b;
@@ -2860,11 +2879,18 @@ function renderCal() {
     const L = byDay[calSel], [y, m, d] = calSel.split('-').map(Number), wd = '日月火水木金土'[new Date(y, m - 1, d).getDay()];
     const h = document.createElement('h4'); h.textContent = `${m}月${d}日（${wd}）`;
     const cards = [...new Map(L.filter(x => x.card).map(x => [x.cid, x])).values()];
-    const p = document.createElement('p'); p.textContent = (cards.length ? cards.map(x => `「${x.title || '題なし'}」`).join('') + '・' : '') + `ことば ${L.length}こ`;
-    const row = document.createElement('div'); row.className = 'row';
-    if (cards.length) { const hg = document.createElement('div'); hg.className = 'hgs'; cards.forEach(x => { const im = document.createElement('img'); im.src = x.card; im.alt = 'ハガキ'; im.onclick = () => { const ci = loadC().findIndex(c => c.id === x.cid); if (ci >= 0) openSaved(ci); }; hg.append(im); }); row.append(hg); }
-    const ws = document.createElement('div'); ws.className = 'ws'; L.forEach(x => ws.append(wtile(x, false, L))); row.append(ws);
-    box.append(h, p, row);
+    const p = document.createElement('p'); p.textContent = (cards.length ? `ハガキ ${cards.length}枚・` : '') + `ことば ${L.length}こ`;
+    box.append(h, p);
+    const grp = (label, sub, ws, card, cls) => {
+      if (!ws.length) return; const g = document.createElement('div'); g.className = 'dgrp ' + (cls || '');
+      if (card) { const im = document.createElement('img'); im.className = 'dhg'; im.src = card.card; im.alt = 'ハガキ'; im.onclick = () => { const ci = loadC().findIndex(c => c.id === card.cid); if (ci >= 0) openSaved(ci); }; g.append(im); }
+      const r = document.createElement('div'); r.className = 'dbody';
+      const t = document.createElement('b'); t.className = 'dttl'; t.innerHTML = label + (sub ? `<small>${sub}</small>` : ''); r.append(t);
+      const ws2 = document.createElement('div'); ws2.className = 'dws'; ws.forEach(x => ws2.append(wtile(x, false, L))); r.append(ws2); g.append(r); box.append(g);
+    };
+    cards.forEach(c => grp(`「${c.title || '題なし'}」`, `${L.filter(x => x.cid === c.cid && !x.un).length}こ`, L.filter(x => x.cid === c.cid && !x.un), c));
+    grp('使わなかったことば', 'ハガキに入れなかったもの', L.filter(x => x.un && !x.wip), null, 'unused');
+    grp('つくりかけ', '「ハガキ」の点線の枠から続けられます', L.filter(x => x.wip), null, 'wipg');
   }
 }
 $('calPrev').onclick = () => { const [y, m] = calM; calM = m ? [y, m - 1] : [y - 1, 11]; cviewUI(); };
