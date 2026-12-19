@@ -567,6 +567,16 @@ a{color:inherit}
 .trashb .tlab{display:none;font-weight:700;letter-spacing:.04em}
 .trashb.sure{border-color:var(--red);background:var(--red);color:#fff;padding:0 12px 0 10px}
 .trashb.sure .tlab{display:inline}
+
+#tPut #inkAll,#tPut .bar,#tPut label.chk{display:none!important}
+#autoLay{display:none!important}
+#s3 .pickhead .sub{display:none}
+#s3 .paper{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px!important;margin:2px 0 8px!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#s3 .paper::-webkit-scrollbar{display:none}
+#s3 .paper > *{flex:0 0 auto}
+#s3 .paper canvas,#s3 .paper img{max-height:46px!important;max-width:120px!important;width:auto!important}
+.opmid{font-size:11px;color:var(--sub);margin:2px 0 0;text-align:center}
+#inkOp{background:linear-gradient(90deg,transparent calc(50% - 1px),var(--ink) calc(50% - 1px),var(--ink) calc(50% + 1px),transparent calc(50% + 1px))}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -730,7 +740,7 @@ a{color:inherit}
       <div class="stepbox" id="tPut" hidden><h3>文字の色と重なり</h3>
         <p class="lab" id="selName"></p>
         <div class="inks" id="inkSw"></div>
-        <div class="row opr"><span>文字の濃さ</span>薄<input type="range" id="inkOp" min="0.15" max="1" step="0.05" value="1" aria-label="文字の濃さ">濃</div>
+        <div class="row opr"><span>文字の濃さ</span>薄<input type="range" id="inkOp" min="0.15" max="1.85" step="0.05" value="1" aria-label="文字の濃さ（まんなかが元の濃さ）">濃</div><p class="opmid">まんなかが元の濃さ。右へ動かすと、元より濃くなります</p>
         <div class="bar"><button class="b" id="inkAll">この色と濃さをぜんぶに</button></div>
         <div class="bar">
           <button class="b" id="front">前へ</button>
@@ -1454,7 +1464,7 @@ $('inkAll').onclick = () => { if (!cur) return; snap(); stamps.forEach(s => { s.
 { let opSnap = false;
   $('inkOp').addEventListener('input', e => { if (!cur) return; if (!opSnap) { snap(); opSnap = true; } cur.op = +e.target.value; qdraw(); });
   $('inkOp').addEventListener('change', () => { opSnap = false; }); }
-const _inkUIop = inkUI; inkUI = function () { _inkUIop(); const o = $('inkOp'); if (o) { o.value = cur && cur.op != null ? cur.op : 1; o.disabled = !cur; } };
+const _inkUIop = inkUI; inkUI = function () { _inkUIop(); const o = $('inkOp'); if (o) { o.value = cur && cur.op != null ? cur.op : 1; o.disabled = !cur; const v = (+o.value - .15) / 1.7 * 100; o.style.setProperty('--fill', v + '%'); } };
 
 /* しるし: one character, shown large at a fixed place (top left) */
 function segments(it) {
@@ -1598,6 +1608,15 @@ function perCardBg() {
     cctx.drawImage(img, x0, y0, w, h);
   });
 }
+// 濃さ：1より上は、元の色より濃くする（薄い所を重ねて埋め、少し暗くする）
+const DK = new WeakMap();
+function darker(img, op) {
+  const t = Math.round((op - 1) * 20) / 20; let m = DK.get(img); if (!m) { m = {}; DK.set(img, m); } if (m[t]) return m[t];
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d');
+  const n = 1 + Math.round(t * 3); for (let i = 0; i < n; i++) x.drawImage(img, 0, 0);
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(20,16,12,${(t * 0.55).toFixed(3)})`; x.fillRect(0, 0, c.width, c.height);
+  return m[t] = c;
+}
 function drawCard() {
   cctx.setTransform(1, 0, 0, 1, 0, 0);
   if (cutShape === 'tag3') perCardBg(); else {
@@ -1608,7 +1627,7 @@ function drawCard() {
   stamps.forEach(st => {
     const img = tinted(st);
     cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.translate(st.x, st.y); cctx.rotate(st.r); cctx.scale(st.s, st.s);
-    cctx.globalAlpha = st.op == null ? 1 : st.op; cctx.drawImage(img, -img.width / 2, -img.height / 2); cctx.globalAlpha = 1;
+    const op = st.op == null ? 1 : st.op; const dimg = op > 1 ? darker(img, op) : img; cctx.globalAlpha = Math.min(1, op); cctx.drawImage(dimg, -img.width / 2, -img.height / 2); cctx.globalAlpha = 1;
   });
   cctx.setTransform(1, 0, 0, 1, 0, 0);
   if (cutShape === 'tag3' && !(document.getElementById('noDate') || {}).checked) {   // 日付（各カードの右下）
@@ -1657,11 +1676,19 @@ function trayDrag(b, it, cv) {
   b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
 }
 /* 置いたことばをタップしたら、上に「複製・削除」 */
+window._dbg = () => ({stamps, CW, get cur() { return cur; }});
 function selBarUI() {
   const bar = $('selBar'); if (!bar) return;
   if (!cur || scr !== 3 || drag) { bar.hidden = true; return; }
-  const img = cur.it.stamp, hh = img.height * cur.s / 2 + 8, r = card.getBoundingClientRect(), k = r.width / CW;
-  bar.hidden = false; bar.style.left = (cur.x * k) + 'px'; bar.style.top = Math.max(0, (cur.y - hh) * k - 44) + 'px';
+  const img = cur.it.stamp, w = img.width * cur.s / 2 + 8, h = img.height * cur.s / 2 + 8, c = Math.cos(cur.r), sn = Math.sin(cur.r), r = card.getBoundingClientRect(), k = r.width / CW;
+  const pts = [[w, h], [-w, h], [w, -h], [-w, -h]].map(([a, b]) => [(cur.x + a * c - b * sn) * k, (cur.y + a * sn + b * c) * k]);
+  const hx = pts[0][0], hy = pts[0][1], minY = Math.min(...pts.map(p => p[1])), maxY = Math.max(...pts.map(p => p[1]));
+  bar.hidden = false; const bw = bar.offsetWidth || 160, bh = bar.offsetHeight || 38, W = r.width, H = r.height;
+  const clampX = x => Math.min(W - bw / 2 - 4, Math.max(bw / 2 + 4, x));
+  const hits = (x, y) => hx > x - bw / 2 - 26 && hx < x + bw / 2 + 26 && hy > y - 26 && hy < y + bh + 26;
+  const cx = clampX(cur.x * k), cands = [[cx, minY - bh - 10], [cx, maxY + 30], [clampX(hx - bw / 2 - 40), hy - bh / 2], [clampX(cur.x * k), minY - bh - 10]];
+  let pick = cands.find(([x, y]) => y >= 0 && y + bh <= H && !hits(x, y)) || [cx, Math.max(0, Math.min(H - bh, minY - bh - 10))];
+  bar.style.left = pick[0] + 'px'; bar.style.top = pick[1] + 'px';
 }
 $('sbDup').onclick = e => { e.stopPropagation(); $('dup').click(); };
 $('sbDel').onclick = e => { e.stopPropagation(); $('remove').click(); };
