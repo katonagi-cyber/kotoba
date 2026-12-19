@@ -526,6 +526,27 @@ button,input,select,textarea{color:var(--ink);-webkit-tap-highlight-color:transp
 a{color:inherit}
 .wipnote{display:none!important}
 #s2 .scrapshead .scraphint,#s2 .scrapshead #clear{display:none!important}
+
+.erseg{display:none!important}
+.ertools{display:flex;gap:8px;margin-top:10px}
+.ertools .ert{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:6px 4px;border:1.5px solid var(--hair);border-radius:18px;background:#fff;color:var(--ink);font:inherit;font-size:11.5px;letter-spacing:.04em;cursor:pointer}
+.ertools .ert svg{width:22px;height:22px}
+.ertools .erb{border-color:#EA4B2A;background:#EA4B2A;color:#fff;font-weight:700}
+.ertools .ert:disabled{opacity:.35;cursor:default}
+.ertools .ert:not(:disabled):not(.erb):active{background:#f3f1ec}
+.delw small{display:inline!important;margin-left:auto;font-size:10.5px;color:var(--sub)}
+
+#s3 .cardcol #tabs{margin:0 0 6px}
+#s3 .cardcol .tools{margin:0 0 8px}
+#s3 .tabs button{height:40px!important;font-size:12.5px!important}
+
+.ponst{position:fixed;z-index:30;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:pon .95s cubic-bezier(.2,.9,.3,1.2) forwards}
+.ponst img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 6px 10px #0006)}
+.ponst i{position:absolute;inset:-10px;border:3px solid #EA4B2A;border-radius:50%;opacity:0;animation:ponring .6s ease-out .18s}
+@keyframes pon{0%{transform:scale(1.7);opacity:0}30%{transform:scale(1.05);opacity:1}42%{transform:scale(1.22)}58%{transform:scale(1.15) translateY(-4px)}85%{opacity:1;transform:scale(1.15) translateY(-4px)}100%{transform:scale(1.1) translateY(10px);opacity:0}}
+@keyframes ponring{0%{opacity:.9;transform:scale(.7)}100%{opacity:0;transform:scale(1.35)}}
+#itemSheet.slowin{animation:sheetin .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes sheetin{from{transform:translateY(100%)}to{transform:none}}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -656,15 +677,15 @@ a{color:inherit}
   <div class="paper" id="paper"></div>
   <div class="postwrap">
     <div class="cardcol">
-      <div class="cardstage" id="cardStage"><canvas id="card" aria-label="ハガキ。ことばを置いて動かせる"></canvas>
-        <div class="selbar" id="selBar" hidden><button id="sbDup" aria-label="複製">⧉ 複製</button><button id="sbDel" aria-label="削除">✕ 削除</button></div></div>
-      <div class="tools"><button class="lk" id="undo">↶ ひとつ戻す</button><button class="lk" id="autoLay">1枚に1語ずつ並べる</button><button class="lk" id="clearCard">空にする</button></div>
-    </div>
-    <nav class="tabs" id="tabs" aria-label="デザインの設定">
+      <nav class="tabs" id="tabs" aria-label="デザインの設定">
       <button data-t="tBg" aria-selected="false"><i class="dot" id="bgDot"></i>背景の色</button>
       <button data-t="tPut" aria-selected="false"><i class="dot ink">あ</i>文字の色</button>
       <button data-t="tDate" aria-selected="false"><i class="dot cal">日</i>日付</button>
     </nav>
+      <div class="tools"><button class="lk" id="undo">↶ ひとつ戻す</button><button class="lk" id="autoLay">1枚に1語ずつ並べる</button><button class="lk" id="clearCard">空にする</button></div>
+      <div class="cardstage" id="cardStage"><canvas id="card" aria-label="ハガキ。ことばを置いて動かせる"></canvas>
+        <div class="selbar" id="selBar" hidden><button id="sbDup" aria-label="複製">⧉ 複製</button><button id="sbDel" aria-label="削除">✕ 削除</button></div></div>
+    </div>
     <div class="side bsheet" id="toolSheet" hidden>
       <div class="bshead"><span id="toolTitle"></span><button class="lk" id="toolClose">とじる</button></div>
       <div class="stepbox" id="tShape" hidden><h3>カードの形と切り取り線</h3>
@@ -1037,11 +1058,11 @@ function buildItem(it) {
   el.innerHTML = `<div class="top"><span class="num"></span><input type="text" hidden aria-hidden="true" tabindex="-1" aria-label="ことばの名前"></div>
   <div class="erwrap" data-mode="erase" data-hint="指でなぞると消えます（2本指で拡大）"><canvas class="c2" aria-label="抜き出した文字。なぞると消える。2本指で拡大"></canvas>
     <div class="ezb"><button class="zb ezin" aria-label="拡大">＋</button><button class="zb ezout" aria-label="縮小">−</button><button class="zb ezfit" aria-label="全体">⤢</button></div></div>
-  <div class="erseg" role="radiogroup" aria-label="なぞったときの動き"><button class="erm" data-m="erase" role="radio" aria-pressed="true"><i class="erdot"></i><span><b>消す</b><small>なぞった所が消える</small></span></button><button class="erm" data-m="restore" role="radio" aria-pressed="false"><i class="erdot"></i><span><b>戻す</b><small>消しすぎた所が戻る</small></span></button></div>
+  <div class="ertools" role="toolbar" aria-label="形の手入れ"><button class="ert erb" aria-pressed="true" aria-label="消す：なぞった所が消えます"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5l4 4L10 18H6l-2-2 11.5-11.5zM9 10.5l4.5 4.5M10 18h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>消す</span></button><button class="ert eundo" disabled aria-label="ひとつ前に戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ひとつ前に戻す</span></button><button class="ert eall" disabled aria-label="ぜんぶ戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8 8.5 8.5 0 00-6 2.5L4 8.5M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ぜんぶ戻す</span></button></div>
   <div class="row thick"><span>文字の太さ</span>細<input type="range" class="kk" min="0.4" max="1.8" step="0.02" aria-label="文字の太さ">太</div>
-  <div class="erfoot"><p class="erhint sub">点が消えるときは「太」、文字の中が埋まるときは「細」へ</p><button class="lk uner">↺ 消したのをぜんぶ取り消す</button></div>
+  <div class="erfoot" hidden><p class="erhint sub"></p><button class="lk uner" hidden></button></div>
   <p class="erhint" hidden>赤い丸で、いらない所をなぞると消えます</p>
-  <button class="delw del"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>このことばを消す</span><small>拾わなかったことにします</small></button>
+  <button class="delw del"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>このスタンプをすてる</span><small>拾わなかったことにします</small></button>
   <details class="more" hidden><summary>向き・場所</summary>
   <div class="pair" hidden><div><canvas class="c1" aria-label="囲んだところ"></canvas></div></div>
   <div class="row" hidden><span>ペンの太さ</span>細<input type="range" class="ers" min="1" max="14" step="0.5" aria-label="消しゴムの太さ">太</div>
@@ -1098,6 +1119,11 @@ function buildItem(it) {
     esnap = it.erase.slice(); er = ept(e); stroke(er, er); if (mode === 'restore') mask(it); paint(it);
   });
   it.rub = rub;
+  it.hist = it.hist || [];
+  const erUI = () => { const has = it.hist.length > 0, any = it.erase.some(v => v > 0); q('.eundo').disabled = !has; q('.eall').disabled = !any; };
+  q('.eundo').onclick = () => { if (!it.hist.length) return; it.erase.set(it.hist.pop()); mask(it); paint(it); it.ver = (it.ver || 0) + 1; paper(); erUI(); };
+  q('.eall').onclick = () => { if (!it.erase.some(v => v > 0)) return; it.hist.push(it.erase.slice()); it.erase.fill(0); mask(it); paint(it); it.ver = (it.ver || 0) + 1; paper(); erUI(); toast('消した所をぜんぶ戻しました（ひとつ前に戻すで取り消せます）'); };
+  erUI();
   const ring = p => { const x = c2.getContext('2d'); x.beginPath(); x.arc(p[0], p[1], it.er * p[2], 0, Math.PI * 2); x.lineWidth = p[2]; x.strokeStyle = mode === 'erase' ? '#EA4B2A' : '#1d1d1d'; x.stroke(); };
   ew.addEventListener('pointermove', e => {
     if (eptr.has(e.pointerId)) eptr.set(e.pointerId, wpt2(e));
@@ -1107,10 +1133,10 @@ function buildItem(it) {
     const p = ept(e); if (er) { stroke(er, p); er = p; if (mode === 'restore') mask(it); } paint(it); ring(p);
   });
   c2.addEventListener('pointerleave', () => { if (!er) paint(it); });
-  const erEnd = e => { eptr.delete(e.pointerId); if (epinch) { if (eptr.size < 2) epinch = null; return; } esnap = null; if (!er) return; er = null; it.ver = (it.ver || 0) + 1; paper(); };
+  const erEnd = e => { eptr.delete(e.pointerId); if (epinch) { if (eptr.size < 2) epinch = null; return; } if (esnap && er) { it.hist.push(esnap); if (it.hist.length > 40) it.hist.shift(); } esnap = null; if (!er) return; setTimeout(erUI); er = null; it.ver = (it.ver || 0) + 1; paper(); };
   ew.addEventListener('pointerup', erEnd); ew.addEventListener('pointercancel', erEnd);
-  q('.del').onclick = () => { const d = q('.del'); if (!d.dataset.sure) { d.dataset.sure = 1; d.classList.add('sure'); d.querySelector('span').textContent = 'もう一度押すと消えます'; setTimeout(() => { delete d.dataset.sure; d.classList.remove('sure'); d.querySelector('span').textContent = 'このことばを消す'; }, 3000); return; }
-    toast('ことばを1つ消しました'); const i = items.indexOf(it); items.splice(i, 1); el.remove(); sel = Math.min(sel, items.length - 1); closeItem(); refresh(); };
+  q('.del').onclick = () => { const d = q('.del'); if (!d.dataset.sure) { d.dataset.sure = 1; d.classList.add('sure'); d.querySelector('span').textContent = 'もう一度押すと、すてます'; setTimeout(() => { delete d.dataset.sure; d.classList.remove('sure'); d.querySelector('span').textContent = 'このスタンプをすてる'; }, 3000); return; }
+    toast('スタンプを1つすてました'); const i = items.indexOf(it); items.splice(i, 1); el.remove(); sel = Math.min(sel, items.length - 1); closeItem(); refresh(); };
   el.addEventListener('pointerdown', () => { const i = items.indexOf(it); if (sel !== i) { sel = i; if (it.ph !== curPhoto) showPhoto(it.ph); else { marks(); drawPhoto(); } } });
   $('list').append(el); paint(it);
 }
@@ -2311,7 +2337,27 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) wNow(
 const _goToW = goTo; goTo = function (n, push) { const t = document.querySelector('.toast'); if (t) t.classList.remove('on'); _goToW(n, push); if (wTouched) wQueue(true); };
 const _addItemW = addItem; addItem = function (...a) { const n0 = items.length; _addItemW(...a); if (!wRestoring && items.length > n0) { toast(`拾いました（${items.length}こ目）`); quickName(items[items.length - 1]); } };
 // 拾った直後に、その場で名前を聞く（あとでもよい。全部に名前がつくまで「残す」へは進めない）
-function quickName(it) { $('msg').textContent = ''; openItem(items.indexOf(it)); }
+// 囲んだ直後：まずスタンプが「ポン」と押される動きを見せてから、シートを下からゆっくり出す（?sheet=fast で前のすぐ出る形）
+const SHEET_FAST = /[?&]sheet=fast/.test(location.search);
+let LBOX = null;
+{ let bx = null;
+  ph.addEventListener('pointerdown', e => { bx = {l: e.clientX, t: e.clientY, r: e.clientX, b: e.clientY}; }, true);
+  ph.addEventListener('pointermove', e => { if (!bx || !e.buttons && e.pointerType === 'mouse') return; bx.l = Math.min(bx.l, e.clientX); bx.r = Math.max(bx.r, e.clientX); bx.t = Math.min(bx.t, e.clientY); bx.b = Math.max(bx.b, e.clientY); }, true);
+  ph.addEventListener('pointerup', () => { if (bx) LBOX = bx; bx = null; }, true); }
+function stampPon(it) {
+  let src = ''; try { src = wThumb(it); } catch (e) { return; }
+  const r = ph.getBoundingClientRect(), b = LBOX && LBOX.r - LBOX.l > 8 ? LBOX : {l: r.left + r.width * .3, r: r.left + r.width * .7, t: r.top + r.height * .35, b: r.top + r.height * .65};
+  const w = Math.max(80, Math.min(220, b.r - b.l)), h = Math.max(60, Math.min(180, b.b - b.t)), cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2;
+  const box = document.createElement('div'); box.className = 'ponst'; box.style.cssText = `left:${cx - w / 2}px;top:${cy - h / 2}px;width:${w}px;height:${h}px`;
+  const im = new Image(); im.src = src; box.append(im); const rg = document.createElement('i'); box.append(rg);
+  document.body.append(box); setTimeout(() => box.remove(), 1000);
+}
+function quickName(it) {
+  $('msg').textContent = '';
+  if (SHEET_FAST) { openItem(items.indexOf(it)); return; }
+  stampPon(it);
+  setTimeout(() => { const i = items.indexOf(it); if (i < 0 || !$('itemSheet').hidden) return; const sh = $('itemSheet'); sh.classList.add('slowin'); openItem(i); setTimeout(() => sh.classList.remove('slowin'), 650); }, 750);
+}
 function qnClose() {}
 $('itemName').addEventListener('input', e => { const it = items[sel]; if (!it) return; it.word = e.target.value;
   const si = it.el && it.el.querySelector('.top input[type=text]'); if (si) si.value = it.word; nextUI && nextUI(); });
