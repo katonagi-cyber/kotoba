@@ -559,6 +559,14 @@ a{color:inherit}
 .szimg{overflow:auto;border-radius:12px;padding:12px;background:#fff repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;text-align:center;max-height:66vh}
 .szimg img{display:inline-block;max-width:none}
 .szhint{font-size:11px;color:var(--sub);margin:8px 4px 0;text-align:center}
+
+#itemSheet .delw{display:none!important}
+.bsact{display:flex;align-items:center;gap:8px}
+.trashb{height:40px;min-width:40px;padding:0 9px;border-radius:20px;border:1.5px solid var(--hair);background:#fff;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:12px;cursor:pointer;transition:all .15s}
+.trashb svg{width:20px;height:20px}
+.trashb .tlab{display:none;font-weight:700;letter-spacing:.04em}
+.trashb.sure{border-color:var(--red);background:var(--red);color:#fff;padding:0 12px 0 10px}
+.trashb.sure .tlab{display:inline}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -669,7 +677,7 @@ a{color:inherit}
   <div class="scraps" id="scraps"></div>
   <div class="bsheet" id="itemSheet" hidden>
     <div class="grab" aria-hidden="true"><i></i></div>
-    <div class="bshead"><span id="itemTtl">ことばの手入れ</span><button class="b savebk" id="itemClose">✓ 決める</button></div>
+    <div class="bshead"><span id="itemTtl">ことばの手入れ</span><span class="bsact"><button class="trashb" id="itemTrash" aria-label="このスタンプをすてる" title="このスタンプをすてる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tlab">すてる？</span></button><button class="b savebk" id="itemClose">✓ 決める</button></span></div>
     <div class="namebox"><label for="itemName">このことばの名前</label><input type="text" id="itemName" placeholder="名前をつける（あとでもOK）" enterkeyhint="done" autocomplete="off"></div>
     <div id="list"></div>
   </div>
@@ -2115,6 +2123,13 @@ function toast(t) { let e = document.querySelector('.toast'); if (!e) { e = docu
 }
 
 // 決めたスタンプが「拾ったスタンプ」へ飛んでいく
+// 手入れシート：決めるの隣のゴミ箱。1回目で「すてる？」、もう一度で、すてる
+{ const t = $('itemTrash'); let tm = 0;
+  const reset = () => { delete t.dataset.sure; t.classList.remove('sure'); };
+  t.onclick = () => { const it = items[sel]; if (!it || !it.el) return;
+    if (!t.dataset.sure) { t.dataset.sure = 1; t.classList.add('sure'); toast('もう一度押すと、このスタンプをすてます'); clearTimeout(tm); tm = setTimeout(reset, 3000); return; }
+    clearTimeout(tm); reset(); const d = it.el.querySelector('.del'); d.dataset.sure = 1; d.click(); };
+  const _oi = openItem; openItem = function (...a) { reset(); return _oi.apply(this, a); }; }
 function flyToScraps(it, idx, from) {
   const tgt = $('scraps') && $('scraps').children[idx]; if (!it || !tgt) return;
   tgt.scrollIntoView({block: 'center', behavior: 'smooth'});
