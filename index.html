@@ -276,7 +276,7 @@ label.big{white-space:nowrap;letter-spacing:.06em}
 .selbar{position:absolute;transform:translateX(-50%);display:flex;gap:0;background:var(--ink);border-radius:18px;padding:2px;z-index:5;box-shadow:0 2px 8px #0003}
 .selbar button{background:none;border:none;color:#fff;font-size:13px;padding:7px 12px;min-height:34px;font-family:inherit;white-space:nowrap}
 .selbar button+button{border-left:1px solid #fff4}
-#s3 .stamp{touch-action:none}
+#s3 .stamp{touch-action:pan-x}
 .dragghost{position:fixed;transform:translate(-50%,-50%);pointer-events:none;z-index:50;opacity:.85;filter:drop-shadow(0 4px 8px #0004)}
 #card.dropok{outline:3px solid var(--ink);outline-offset:2px}
 #steps li{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -576,7 +576,6 @@ a{color:inherit}
 #s3 .paper > *{flex:0 0 auto}
 #s3 .paper canvas,#s3 .paper img{max-height:46px!important;max-width:120px!important;width:auto!important}
 .opmid{font-size:11px;color:var(--sub);margin:2px 0 0;text-align:center}
-#inkOp{background:linear-gradient(90deg,transparent calc(50% - 1px),var(--ink) calc(50% - 1px),var(--ink) calc(50% + 1px),transparent calc(50% + 1px))}
 .inkopt .chip{box-shadow:inset 0 0 0 1.5px #0002}
 
 .bgsrc{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:4px 0 6px}
@@ -585,6 +584,12 @@ a{color:inherit}
 .srcw img{height:34px;max-width:100px;object-fit:contain}
 .srcw span{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .srcw[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#s3 .cardcol .tools{display:none!important}
+#tBg #bgSw,#tBg #bgSrc,#tBg #bgFrom,#tBg #bgMix{display:none!important}
+#bgNew .cands{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 10px}
+#bgNew .chip{width:44px;height:44px;border-radius:50%;border:1.5px solid #0002;box-shadow:none}
+#bgNew .chip[aria-pressed=true]{outline:2.5px solid var(--ink);outline-offset:2px}
+#bgNew .tone{gap:8px}#bgNew .tone input{flex:1}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -737,11 +742,12 @@ a{color:inherit}
         <p class="hint">点線は切り取り線、細い枠は文字を置くと安全な範囲です。どちらも画面だけの目安で、印刷には入りません（切り取り線は上のチェックで印刷できます）。</p></div>
       <div class="stepbox" id="tBg" hidden><h3>背景の色</h3><p class="lab" id="bgWhich"></p>
         <div class="bgm" id="bgMode">
-                    <button class="b tgl" data-m="near" aria-pressed="true">ことばのまわりの色</button>
-          <button class="b tgl" data-m="blend" aria-pressed="false">写真の色を混ぜる</button>
+                    <button class="b tgl" data-m="near" aria-pressed="true">単色</button>
+          <button class="b tgl" data-m="blend" aria-pressed="false">混ぜる</button>
           <button class="b tgl" data-m="marble" aria-pressed="false">マーブル</button>
         </div>
         <div class="bgsrc" id="bgSrc" hidden></div>
+        <div id="bgNew"><p class="lab" id="bgCandLab"></p><div class="cands" id="bgCand"></div><div class="row tone"><span>濃さ</span>薄<input type="range" id="bgTone" min="0" max="1" step="0.02" value="0.3" aria-label="背景の濃さ">濃</div><div class="bar" id="bgRe" hidden><button class="b" id="reseed2">混ぜなおす</button></div></div>
         <p class="lab" id="bgFrom"></p>
         <div class="sw" id="bgSw"></div>
         <div id="patPick" hidden></div>
@@ -749,7 +755,7 @@ a{color:inherit}
       <div class="stepbox" id="tPut" hidden><h3>文字の色と重なり</h3>
         <p class="lab" id="selName"></p>
         <div class="inks" id="inkSw"></div>
-        <div class="row opr"><span>文字の濃さ</span>薄<input type="range" id="inkOp" min="0.15" max="1.85" step="0.05" value="1" aria-label="文字の濃さ（まんなかが元の濃さ）">濃</div><p class="opmid">まんなかが元の濃さ。右へ動かすと、元より濃くなります</p>
+        <div class="row opr"><span>文字の濃さ</span>薄<input type="range" id="inkOp" min="0.15" max="1" step="0.05" value="1" aria-label="文字の濃さ">濃</div>
         <div class="bar"><button class="b" id="inkAll">この色と濃さをぜんぶに</button></div>
         <div class="bar">
           <button class="b" id="front">前へ</button>
@@ -1434,6 +1440,7 @@ function updateBg() {
     b.onclick = () => { snap(); if (ci >= 0) cardIdx[ci] = i; else { bgIdx = i; cardIdx = []; } updateBg(); inkUI(); drawCard(); }; w.append(b);
   });
 }
+const _updBgOld = updateBg; updateBg = function () { _updBgOld(); try { newBgUI(); } catch (e) {} };
 const bgRGB = () => {
   if (bgMode !== 'near' && bgPal) { let L = 0, a = 0, b = 0, s = 0; bgPal.forEach(q => { L += q.lab[0] * q.share; a += q.lab[1] * q.share; b += q.lab[2] * q.share; s += q.share; }); return lab2rgb(L / s, a / s, b / s); }
   return bgSet ? bgSet.list[bgIdx] : [251, 250, 247];
@@ -1480,7 +1487,7 @@ $('inkAll').onclick = () => { if (!cur) return; snap(); stamps.forEach(s => { s.
 { let opSnap = false;
   $('inkOp').addEventListener('input', e => { if (!cur) return; if (!opSnap) { snap(); opSnap = true; } cur.op = +e.target.value; qdraw(); });
   $('inkOp').addEventListener('change', () => { opSnap = false; }); }
-const _inkUIop = inkUI; inkUI = function () { _inkUIop(); const o = $('inkOp'); if (o) { o.value = cur && cur.op != null ? cur.op : 1; o.disabled = !cur; const v = (+o.value - .15) / 1.7 * 100; o.style.setProperty('--fill', v + '%'); } };
+const _inkUIop = inkUI; inkUI = function () { _inkUIop(); const o = $('inkOp'); if (o) { o.value = cur && cur.op != null ? cur.op : 1; o.disabled = !cur;  } };
 
 /* しるし: one character, shown large at a fixed place (top left) */
 function segments(it) {
@@ -1603,6 +1610,29 @@ function cardBase(i, sts) { sts = sts || stamps.filter(st => cardOf(st) === i); 
   return sts.reduce((a, b) => (b.it.stamp.width * b.it.stamp.height * b.s * b.s > a.it.stamp.width * a.it.stamp.height * a.s * a.s ? b : a)).it; }
 const cardOf = st => { if (!st || cutShape !== 'tag3') return -1; return tagGeo().findIndex(g => { const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]); return st.x >= Math.min(...xs) && st.x <= Math.max(...xs) && st.y >= Math.min(...ys) && st.y <= Math.max(...ys); }); };
 const effMode = () => { const i = cardOf(cur); return i >= 0 && cardMode[i] ? cardMode[i] : bgMode; };
+let cardCol = [], cardSel = [], cardTone = [], bgColG = null, bgSelG = null, bgToneG = 0.3;
+// 背景の候補：そのカードのことばを拾った写真の色（ことばのまわりの色を多めに）
+function cardCands(sts) {
+  const pool = [];
+  sts.forEach(st => { const it = st.it; (it.surr || []).forEach(q => pool.push({rgb: q.rgb, w: q.share * 1.6}));
+    try { photoPalette(it.ph).forEach(q => pool.push({rgb: q.rgb, w: q.share})); } catch (e) {} });
+  pool.sort((a, b) => b.w - a.w); const out = [];
+  pool.forEach(q => { const l = toLab(q.rgb); if (out.length < 8 && out.every(o => Math.hypot(o.lab[0] - l[0], o.lab[1] - l[1], o.lab[2] - l[2]) > 0.08)) out.push({rgb: q.rgb, lab: l, hex: hexc(q.rgb)}); });
+  return out;
+}
+// 濃さ：0＝ほとんど白、1＝濃い。色みは元の写真の色のまま
+function toneLab(lab, t) {
+  const [L, a, b] = lab, C = Math.hypot(a, b), h = Math.atan2(b, a), Ld = Math.min(L, 0.5);
+  const L2 = 0.975 + (Ld - 0.975) * t, C2 = Math.min(C, 0.16) * (0.2 + 0.95 * t);
+  return [L2, C2 * Math.cos(h), C2 * Math.sin(h)];
+}
+const tonedHex = (q, t) => { const l = toneLab(q.lab, t); return hexc(lab2rgb(l[0], l[1], l[2])); };
+function cardLook(i, sts) {
+  const cands = cardCands(sts), mode = (i >= 0 && cardMode[i]) || bgMode, t = (i >= 0 ? cardTone[i] : undefined) ?? bgToneG;
+  const colH = (i >= 0 ? cardCol[i] : undefined) ?? bgColG, col = cands.find(q => q.hex === colH) || cands[0];
+  const selH = (i >= 0 ? cardSel[i] : undefined) ?? bgSelG; let sel = selH ? cands.filter(q => selH.includes(q.hex)) : []; if (!sel.length) sel = cands.slice(0, 3);
+  return {cands, mode, t, col, sel};
+}
 function perCardBg() {
   cctx.fillStyle = '#f7f2e8'; cctx.fillRect(0, 0, CW, CH);
   tagGeo().forEach((g, i) => {
@@ -1610,24 +1640,36 @@ function perCardBg() {
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
     const sts = stamps.filter(st => st.x >= x0 && st.x <= x1 && st.y >= y0 && st.y <= y1);
     if (!sts.length) return;
-    const mode = cardMode[i] || bgMode;
-    if (mode === 'near') {
-      const it = cardBase(i, sts); if (!it._bgo || it._bgoVer !== it.ver) { it._bgo = bgOptions(it); it._bgoVer = it.ver; }
-      cctx.fillStyle = hexc(it._bgo.list[Math.min(cardIdx[i] ?? bgIdx, it._bgo.list.length - 1)]); cctx.fillRect(x0, y0, w, h); return;
-    }
-    const ids = [...new Set(sts.map(st => st.it.ph))], key = [mode, bgSeed, bgSoft, i, w, h, ...ids].join();
+    const L = cardLook(i, sts); if (!L.cands.length) return;
+    if (L.mode === 'near') { cctx.fillStyle = tonedHex(L.col, L.t); cctx.fillRect(x0, y0, w, h); return; }
+    const pal = L.sel.map(q => ({lab: toneLab(q.lab, L.t), share: 1 / L.sel.length}));
+    const key = [L.mode, bgSeed, i, Math.round(w), Math.round(h), L.t, ...L.sel.map(q => q.hex)].join();
     let img = cardBgCache.get(key);
-    if (!img) {
-      let pal = []; ids.forEach(k => photoPalette(k).forEach(q => pal.push({rgb: q.rgb, share: q.share / ids.length})));
-      pal = pal.sort((a, b) => b.share - a.share).slice(0, 8).map(q => { let [L, a, b] = toLab(q.rgb);
-        if (bgSoft) { const C = Math.hypot(a, b), k = C > 0 ? Math.min(C * 0.8, 0.09) / C : 0; L = 0.76 + 0.2 * L; a *= k; b *= k; }
-        return {lab: [L, a, b], share: q.share}; });
-      img = mode === 'water' ? renderWater(pal, Math.round(w), Math.round(h), bgSeed + i * 13) : renderMix(mode, pal, Math.round(w), Math.round(h), bgSeed + i * 13);
-      if (cardBgCache.size > 30) cardBgCache.clear(); cardBgCache.set(key, img);
-    }
+    if (!img) { img = L.mode === 'water' ? renderWater(pal, Math.round(w), Math.round(h), bgSeed + i * 13) : renderMix(L.mode, pal, Math.round(w), Math.round(h), bgSeed + i * 13);
+      if (cardBgCache.size > 30) cardBgCache.clear(); cardBgCache.set(key, img); }
     cctx.drawImage(img, x0, y0, w, h);
   });
 }
+function newBgUI() {
+  const box = $('bgNew'); if (!box) return; box.hidden = cutShape !== 'tag3'; if (box.hidden) return;
+  const ci = cardOf(cur), sts = ci >= 0 ? stamps.filter(st => cardOf(st) === ci) : stamps, L = cardLook(ci, sts), w = $('bgCand'); w.textContent = '';
+  $('bgCandLab').textContent = !L.cands.length ? 'ハガキにことばを置くと、そのことばを拾った写真の色から候補が出ます' : L.mode === 'near' ? '写真の色から1つえらぶ' : '混ぜる色をえらぶ（いくつでも）';
+  L.cands.forEach(q => {
+    const b = document.createElement('button'); b.className = 'chip'; b.style.background = tonedHex(q, L.t);
+    const on = L.mode === 'near' ? q === L.col : L.sel.includes(q); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', '背景の色の候補');
+    b.onclick = () => { snap();
+      if (L.mode === 'near') { if (ci >= 0) cardCol[ci] = q.hex; else { bgColG = q.hex; cardCol = []; } }
+      else { let cur2 = L.sel.map(x => x.hex); cur2 = cur2.includes(q.hex) ? cur2.filter(x => x !== q.hex) : [...cur2, q.hex]; if (!cur2.length) return; if (ci >= 0) cardSel[ci] = cur2; else { bgSelG = cur2; cardSel = []; } }
+      newBgUI(); drawCard(); };
+    w.append(b);
+  });
+  $('bgTone').value = L.t; $('bgRe').hidden = L.mode === 'near';
+}
+{ let ts = false;
+  $('bgTone').addEventListener('input', e => { if (!ts) { snap(); ts = true; } const ci = cardOf(cur), v = +e.target.value; if (ci >= 0) cardTone[ci] = v; else { bgToneG = v; cardTone = []; }
+    document.querySelectorAll('#bgCand .chip').forEach((b, k) => { const ci2 = cardOf(cur), sts = ci2 >= 0 ? stamps.filter(st => cardOf(st) === ci2) : stamps, c = cardCands(sts)[k]; if (c) b.style.background = tonedHex(c, v); }); qdraw(); });
+  $('bgTone').addEventListener('change', () => { ts = false; }); }
+$('reseed2').onclick = () => $('reseed').click();
 // 濃さ：1より上は、元の色より濃くする（薄い所を重ねて埋め、少し暗くする）
 const DK = new WeakMap();
 function darker(img, op) {
@@ -1647,7 +1689,7 @@ function drawCard() {
   stamps.forEach(st => {
     const img = tinted(st);
     cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.translate(st.x, st.y); cctx.rotate(st.r); cctx.scale(st.s, st.s);
-    const op = st.op == null ? 1 : st.op; const dimg = op > 1 ? darker(img, op) : img; cctx.globalAlpha = Math.min(1, op); cctx.drawImage(dimg, -img.width / 2, -img.height / 2); cctx.globalAlpha = 1;
+    const op = st.op == null ? 1 : st.op; const dimg = img; cctx.globalAlpha = Math.min(1, op); cctx.drawImage(dimg, -img.width / 2, -img.height / 2); cctx.globalAlpha = 1;
   });
   cctx.setTransform(1, 0, 0, 1, 0, 0);
   if (cutShape === 'tag3' && !(document.getElementById('noDate') || {}).checked) {   // 日付（各カードの右下）
@@ -1676,7 +1718,7 @@ function trayDrag(b, it, cv) {
   b.addEventListener('pointerdown', e => { st0 = {x: e.clientX, y: e.clientY, id: e.pointerId}; });
   b.addEventListener('pointermove', e => {
     if (!st0 || e.pointerId !== st0.id) return;
-    if (!ghost) { if (Math.hypot(e.clientX - st0.x, e.clientY - st0.y) < 8) return;
+    if (!ghost) { const dx = Math.abs(e.clientX - st0.x), dy = Math.abs(e.clientY - st0.y); if (Math.hypot(dx, dy) < 8) return; if (dx > dy) { st0 = null; return; }
       b.setPointerCapture(e.pointerId); ghost = document.createElement('canvas'); ghost.className = 'dragghost'; ghost.width = cv.width; ghost.height = cv.height; ghost.getContext('2d').drawImage(cv, 0, 0);
       const r = card.getBoundingClientRect(), k = r.width / CW, img = it.stamp, sc = Math.min(CW * 0.6 / img.width, CH * 0.09 / img.height);
       ghost.style.width = img.width * sc * k + 'px'; document.body.append(ghost); }
@@ -1721,7 +1763,7 @@ function hit(q) {
   }
   return null;
 }
-function snap() { hist.push({stamps: stamps.map(s => ({...s})), bgIdx, bgMode, cardMode: cardMode.slice(), cardIdx: cardIdx.slice(), cardSrc: cardSrc.slice(), bgSeed, bgSoft, index: index && {...index}}); if (hist.length > 40) hist.shift(); }
+function snap() { hist.push({stamps: stamps.map(s => ({...s})), bgIdx, bgMode, cardMode: cardMode.slice(), cardIdx: cardIdx.slice(), cardSrc: cardSrc.slice(), cardCol: cardCol.slice(), cardSel: cardSel.slice(), cardTone: cardTone.slice(), bgColG, bgSelG, bgToneG, bgSeed, bgSoft, index: index && {...index}}); if (hist.length > 40) hist.shift(); }
 card.addEventListener('pointerdown', e => {
   const q = cpt(e); card.setPointerCapture(e.pointerId);
   if (picking) {
@@ -1772,7 +1814,7 @@ $('dup').onclick = () => { if (!cur) return; snap(); const c = {...cur, x: cur.x
 $('remove').onclick = () => { if (!cur) return; snap(); stamps.splice(stamps.indexOf(cur), 1); if (index && index.st === cur) index = null; cur = null; updateBg(); selUI(); qdraw(); };
 $('undo').onclick = () => {
   const h = hist.pop(); if (!h) return;
-  stamps = h.stamps.filter(s => items.includes(s.it)); bgIdx = h.bgIdx; bgMode = h.bgMode; cardMode = h.cardMode || []; cardIdx = h.cardIdx || []; cardSrc = h.cardSrc || []; bgSeed = h.bgSeed; bgSoft = h.bgSoft;
+  stamps = h.stamps.filter(s => items.includes(s.it)); bgIdx = h.bgIdx; bgMode = h.bgMode; cardMode = h.cardMode || []; cardIdx = h.cardIdx || []; cardSrc = h.cardSrc || []; cardCol = h.cardCol || []; cardSel = h.cardSel || []; cardTone = h.cardTone || []; bgColG = h.bgColG ?? null; bgSelG = h.bgSelG ?? null; bgToneG = h.bgToneG ?? 0.3; bgSeed = h.bgSeed; bgSoft = h.bgSoft;
   index = h.index && stamps.find(s => s.it === h.index.st.it && s.x === h.index.st.x) ? {...h.index, st: stamps.find(s => s.it === h.index.st.it && s.x === h.index.st.x)} : null;
   cur = null; bgBase = undefined; const keep = bgIdx; updateBg(); bgIdx = keep; updateBg(); selUI(); qdraw();
 };
@@ -2398,7 +2440,7 @@ async function wSnapshot() {
   }
   return {id: workId, date: dayKey(new Date(workId)), updated: Date.now(), scr, done: savedAt != null, title: $('ctitle').value.trim(), photos: ph,
     items: items.map(it => ({ph: it.ph, lasso: it.lasso, angle: it.angle, k: it.k, dropCut: it.dropCut, word: it.word || '', place: it.place || '', er: it.er, erase: eraseURL(it), img: wThumb(it)})),
-    card: {land: $('land').checked, cutShape, cutM, cutPrint: $('cutPrint').checked, bgMode, bgSeed, bgSoft, bgIdx, cardMode: cardMode.slice(), cardIdx: cardIdx.slice(), pattern,
+    card: {land: $('land').checked, cutShape, cutM, cutPrint: $('cutPrint').checked, bgMode, bgSeed, bgSoft, bgIdx, cardMode: cardMode.slice(), cardIdx: cardIdx.slice(), cardCol: cardCol.slice(), cardSel: cardSel.slice(), cardTone: cardTone.slice(), bgColG, bgSelG, bgToneG, pattern,
       stamps: stamps.map(st => ({i: items.indexOf(st.it), x: st.x, y: st.y, s: st.s, r: st.r, ink: st.ink, op: st.op})), date: $('cdate').value, noDate: $('noDate').checked, index: index ? {si: stamps.indexOf(index.st), seg: index.seg} : null}};
 }
 function wQueue(now) {
@@ -2478,7 +2520,7 @@ async function wRestore(rec) {
   if (C.cutShape && SHAPES[C.cutShape]) cutShape = C.cutShape;
   cutM = C.cutM || cutM; $('cutM').value = cutM; $('cutMv').textContent = cutM + 'mm'; $('cutPrint').checked = C.cutPrint !== false; shapeUI();
   bgMode = C.bgMode || 'near'; bgSeed = C.bgSeed || 1; bgSoft = C.bgSoft !== false; $('soft').checked = bgSoft;
-  cardMode = C.cardMode || []; cardIdx = C.cardIdx || []; if (C.pattern) { pattern = C.pattern; patUI(); }
+  cardMode = C.cardMode || []; cardIdx = C.cardIdx || []; cardCol = C.cardCol || []; cardSel = C.cardSel || []; cardTone = C.cardTone || []; bgColG = C.bgColG ?? null; bgSelG = C.bgSelG ?? null; bgToneG = C.bgToneG ?? 0.3; if (C.pattern) { pattern = C.pattern; patUI(); }
   sel = items.length ? 0 : -1; refresh(); sheet();
   stamps = (C.stamps || []).filter(q => live[q.i]).map(q => ({it: live[q.i], x: q.x, y: q.y, s: q.s, r: q.r, ink: q.ink || 'orig', op: q.op}));
   if (C.date) $('cdate').value = C.date; $('noDate').checked = !!C.noDate;
