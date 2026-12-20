@@ -669,6 +669,17 @@ html.erdone .erdemo{display:none}
 .coach p{font-weight:500!important;font-size:13.5px!important}.coach p b{color:#EA4B2A!important;font-weight:700}
 .coach #coachEnd{color:#8a857c!important}
 .coachring{border-width:2px!important;border-color:rgba(234,75,42,.75)!important;box-shadow:none!important;animation:ringPulse 2.4s ease-in-out infinite!important}
+
+.cvdesc{margin:8px 4px 0;font-size:12px;color:var(--sub);text-align:center}
+#zgrid.zgrid{grid-template-columns:1fr;gap:8px}
+.zt{display:grid;grid-template-columns:auto 96px 1fr;align-items:center;gap:12px;text-align:left;background:#fff;border:1.5px solid var(--hair);border-radius:16px;padding:10px 14px 10px 12px;font:inherit;color:var(--ink);cursor:pointer;position:relative}
+.zt .zno{font-size:11px;font-weight:700;color:#8a857c;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.zt .zim{height:52px;display:flex;align-items:center;justify-content:center}.zt .zim img{max-width:96px;max-height:52px;object-fit:contain}
+.zt .ztx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.zt b{font-size:16px;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zt i{font-style:normal;font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zt.fv::after{content:'♥';position:absolute;right:12px;top:8px;color:var(--red);font-size:13px}
+.zt.un{background:#fbfaf7}.zt.un .zim img{opacity:.55}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -705,11 +716,12 @@ html.erdone .erdemo{display:none}
       <div class="calday" id="calDay"></div>
     </div>
     <div class="cseg" id="cseg" role="tablist"><button data-v="card" aria-selected="true">ハガキ</button><button data-v="stamp" aria-selected="false">スタンプ帳</button><button data-v="zukan" aria-selected="false">ずかん</button></div>
+    <p class="cvdesc" id="cvDesc"></p>
     <div class="fl cfl" id="cFl"><button data-f="month" aria-pressed="true"><span id="cFlM">この月</span></button><button data-f="all" aria-pressed="false">ぜんぶ</button><button data-f="fav" aria-pressed="false">♡ お気に入り <span id="favN">0</span></button></div>
     <div class="cview" id="vStamp">
       <div class="sbhead"><div class="sbn"><b id="sbN">0</b><span>こ拾った</span></div></div>
-      <h4 class="sbsec" id="sbH1">ハガキに入ったことば <span></span></h4><div class="sboard" id="sboard"></div>
-      <h4 class="sbsec" id="sbH2" hidden>ハガキに入っていないことば <span></span><small>うすい＝使わなかった　点線＝つくりかけ</small></h4><div class="sboard un" id="sboard2" hidden></div>
+      <h4 class="sbsec" id="sbH1">拾ったことば <span></span></h4><div class="sboard" id="sboard"></div>
+      <h4 class="sbsec" id="sbH2" hidden>使っていないことば <span></span><small>まだハガキに入れていないもの</small></h4><div class="sboard un" id="sboard2" hidden></div>
       <div class="sbbar" id="sbBar"><button class="b" id="sbSel">えらぶ</button></div>
       <div class="sbact" id="sbAct" hidden><span id="sbCnt">0こ選んでいます</span><button class="b" id="sbCancel">やめる</button><button class="cta" id="sbFav">♡ お気に入りに入れる</button></div>
     </div>
@@ -2803,7 +2815,7 @@ function layBoard(B, L, i0) {
   const cw = W / cols, ch = (H - 24) / rows, seen = sbSeen();
   L.forEach((x, i) => {
     const c = i % cols, r = Math.floor(i / cols), h = ((i + i0) * 2654435761) >>> 0;
-    const el = document.createElement('button'); el.className = 'st' + (FAV.has(x.key) ? ' fv' : '') + (x.at > seen ? ' new' : '') + (x.wip ? ' wipst' : x.un ? ' unst' : '') + (sbSel && sbSel.has(x.key) ? ' on' : '');
+    const el = document.createElement('button'); el.className = 'st' + (FAV.has(x.key) ? ' fv' : '') + (x.at > seen ? ' new' : '') + (x.un ? ' unst' : '') + (sbSel && sbSel.has(x.key) ? ' on' : '');
     el.style.left = (cw * (c + .5) + ((h % 13) - 6) * cw / 60) + 'px'; el.style.top = (14 + ch * (r + .5) + (((h >> 5) % 11) - 5) * ch / 50) + 'px';
     el.style.setProperty('--r', (((h >> 9) % 21) - 10) + 'deg'); el.style.setProperty('--d', Math.min(.6, (i + i0) * 0.02) + 's'); if (sbPopped) el.style.animation = 'none';
     const im = document.createElement('img'); im.src = x.img; im.alt = x.word; im.style.maxWidth = Math.min(cw * 0.72, 140) + 'px'; im.style.maxHeight = Math.min(ch * 0.62, 100) + 'px';
@@ -2861,7 +2873,7 @@ function swipeNav(el, prev, next) { let x0 = null, y0 = 0;
 swipeNav($('stModal'), () => $('stPrev'), () => $('stNext'));
 swipeNav($('svModal'), () => $('svBox').querySelector('.navar'), () => $('svBox').querySelectorAll('.navar')[1]);
 function wtile(x, showDate, list) {
-  const b = document.createElement('button'); b.className = 'wt' + (FAV.has(x.key) ? ' fv' : '') + (x.un ? ' un' : '') + (x.wip ? ' wipt' : '');
+  const b = document.createElement('button'); b.className = 'wt' + (FAV.has(x.key) ? ' fv' : '') + (x.un ? ' un' : '');
   const im = document.createElement('img'); im.src = x.img; im.alt = ''; const nm = document.createElement('b'); nm.textContent = x.word || '（名前なし）';
   b.append(im, nm); if (showDate) { const t = document.createElement('i'); const d = new Date(x.at); t.textContent = `${d.getMonth() + 1}/${d.getDate()}`; b.append(t); }
   b.onclick = () => { if (list) NAVL = list; openStamp(x); }; return b;
@@ -2896,8 +2908,7 @@ function renderCal() {
       const ws2 = document.createElement('div'); ws2.className = 'dws'; ws.forEach(x => ws2.append(wtile(x, false, L))); r.append(ws2); g.append(r); box.append(g);
     };
     cards.forEach(c => grp(`「${c.title || '題なし'}」`, `${L.filter(x => x.cid === c.cid && !x.un).length}こ`, L.filter(x => x.cid === c.cid && !x.un), c));
-    grp('使わなかったことば', 'ハガキに入れなかったもの', L.filter(x => x.un && !x.wip), null, 'unused');
-    grp('つくりかけ', '「ハガキ」の点線の枠から続けられます', L.filter(x => x.wip), null, 'wipg');
+    grp('使っていないことば', 'まだハガキに入れていないもの', L.filter(x => x.un), null, 'unused');
   }
 }
 $('calPrev').onclick = () => { const [y, m] = calM; calM = m ? [y, m - 1] : [y - 1, 11]; cviewUI(); };
@@ -2908,9 +2919,9 @@ function renderZukan() {
   if (!L.length) { g.innerHTML = `<p class="empty">${cFilter === 'fav' ? 'お気に入りはまだありません。' : cFilter === 'month' ? 'この月に拾ったことばはありません。' : 'まだ拾ったことばがありません。'}</p>`; return; }
   const A = L.filter(x => !x.un), U = L.filter(x => x.un); NAVL = A.length && U.length ? A.concat(U) : L;
   if (A.length && U.length) {
-    const h1 = document.createElement('h4'); h1.className = 'zsec'; h1.textContent = `ハガキに入ったことば ${A.length}`; g.append(h1); A.forEach(x => g.append(wtile(x, true)));
-    const h2 = document.createElement('h4'); h2.className = 'zsec'; h2.innerHTML = `ハガキに入っていないことば ${U.length}<small>使わなかったもの・つくりかけ</small>`; g.append(h2); U.forEach(x => g.append(wtile(x, true)));
-  } else L.forEach(x => g.append(wtile(x, true)));
+    const h1 = document.createElement('h4'); h1.className = 'zsec'; h1.textContent = `拾ったことば ${A.length}`; g.append(h1); A.forEach(x => g.append(ztile(x)));
+    const h2 = document.createElement('h4'); h2.className = 'zsec'; h2.innerHTML = `使っていないことば ${U.length}<small>まだハガキに入れていないもの</small>`; g.append(h2); U.forEach(x => g.append(ztile(x)));
+  } else L.forEach(x => g.append(ztile(x)));
 }
 async function renderColl() {
   await gatherStamps(); sbPopped = false;
@@ -3048,6 +3059,20 @@ function coachTick() {
   if (scr === 3) return coachSay('できたら下の<b>「できあがり →」</b>で仕上げます');
   $('coach').hidden = true;
 }
+
+/* ずかん：つけた名前で引く（番号・名前・日付・場所） */
+const CVDESC = {card: '残したハガキを、月ごとに見返します', stamp: '拾ったスタンプを、名前なしで並べてながめます', zukan: 'つけた名前で、ひとつずつ見返します'};
+function zno(x) { const asc = STAMPS.slice().sort((a, b) => a.at - b.at || (a.key < b.key ? -1 : 1)); return asc.indexOf(x) + 1; }
+function ztile(x) {
+  const b = document.createElement('button'); b.className = 'zt' + (FAV.has(x.key) ? ' fv' : '') + (x.un ? ' un' : '');
+  const d = new Date(x.at);
+  b.innerHTML = `<span class="zno">No.${String(zno(x)).padStart(3, '0')}</span><span class="zim"></span><span class="ztx"><b></b><i></i></span>`;
+  const im = document.createElement('img'); im.src = x.img; im.alt = ''; b.querySelector('.zim').append(im);
+  b.querySelector('b').textContent = x.word || '（名前なし）';
+  b.querySelector('i').textContent = `${d.getMonth() + 1}月${d.getDate()}日` + (x.place ? '・' + x.place : '') + (x.title && !x.un ? `・「${x.title}」` : '');
+  b.onclick = () => openStamp(x); return b;
+}
+{ const _cv = cviewUI; cviewUI = function () { _cv(); $('cvDesc').textContent = CVDESC[cview] || ''; }; }
 const ready = document.fonts ? document.fonts.load('700 30px "Zen Kaku Gothic New"').catch(() => 0) : Promise.resolve();
 ready.finally(async () => {
   if (TRY) { await cLoad(); refresh(); goTo(0, false); addPhoto('photos/sample_roots.jpg', '見本', i => showPhoto(i)); goTo(2); $('coach').classList.add('first'); setTimeout(() => $('coach').classList.remove('first'), 2500); setInterval(coachTick, 300); coachTick(); return; }
