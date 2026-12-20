@@ -684,6 +684,7 @@ html.erdone .erdemo{display:none}
 .bgwhich{display:flex;gap:8px;margin:4px 0 10px!important}
 .bgwhich button{border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px}
 .bgwhich button[aria-pressed=true]{background:var(--ink);color:#fff}
+.bgwhich{align-items:center;flex-wrap:wrap}.bgwhich span{font-size:12.5px;color:#4a463f}.bgwhich span b{color:var(--ink)}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -853,7 +854,7 @@ html.erdone .erdemo{display:none}
           <label class="chk"><input type="radio" name="ori" id="land">横</label></div>
         <label class="chk"><input type="checkbox" id="cutPrint" checked>印刷に細い灰色の切り取り線を入れる</label>
         <p class="hint">点線は切り取り線、細い枠は文字を置くと安全な範囲です。どちらも画面だけの目安で、印刷には入りません（切り取り線は上のチェックで印刷できます）。</p></div>
-      <div class="stepbox" id="tBg" hidden><h3>背景の色</h3><p class="bgnote">色を変える<b>カード</b>をえらんでから、色をえらびます。上のカードを直接タップしても選べます</p><p class="lab" id="bgWhich"></p>
+      <div class="stepbox" id="tBg" hidden><h3>背景の色</h3><p class="lab" id="bgWhich"></p>
         <div class="bgm" id="bgMode">
                     <button class="b tgl" data-m="near" aria-pressed="true">単色</button>
           <button class="b tgl" data-m="blend" aria-pressed="false">混ぜる</button>
@@ -1722,7 +1723,7 @@ function cardBase(i, sts) { sts = sts || stamps.filter(st => cardOf(st) === i); 
   if (cardSrc[i] && sts.some(st => st.it === cardSrc[i])) return cardSrc[i];
   return sts.reduce((a, b) => (b.it.stamp.width * b.it.stamp.height * b.s * b.s > a.it.stamp.width * a.it.stamp.height * a.s * a.s ? b : a)).it; }
 const cardOf = st => { if (!st || cutShape !== 'tag3') return -1; return tagGeo().findIndex(g => { const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]); return st.x >= Math.min(...xs) && st.x <= Math.max(...xs) && st.y >= Math.min(...ys) && st.y <= Math.max(...ys); }); };
-let bgCard = 0;
+let bgCard = -1;   // -1＝3枚ぜんぶ。カードをタップすると、その1枚だけ
 const bgCi = () => cutShape === 'tag3' ? bgCard : -1;
 const stsFor = i => { if (i < 0) return stamps; const a = stamps.filter(st => cardOf(st) === i); return a.length ? a : stamps; };
 const effMode = () => { const i = bgCi(); return i >= 0 && cardMode[i] ? cardMode[i] : bgMode; };
@@ -1762,7 +1763,7 @@ function perCardBg() {
     const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
     let sts = stamps.filter(st => st.x >= x0 && st.x <= x1 && st.y >= y0 && st.y <= y1);
-    if (!sts.length) { if (cardCol[i] == null && cardSel[i] == null && cardMode[i] == null) return; sts = stamps; if (!sts.length) return; }
+    if (!sts.length) { if (cardCol[i] == null && cardSel[i] == null && cardMode[i] == null && bgColG == null && bgSelG == null) return; sts = stamps; if (!sts.length) return; }
     const L = cardLook(i, sts); if (!L.cands.length) return;
     if (L.mode === 'near') { cctx.fillStyle = tonedHex(L.col, L.t); cctx.fillRect(x0, y0, w, h); return; }
     const pal = L.sel.map(q => ({lab: toneLab(q.lab, L.t), share: 1 / L.sel.length}));
@@ -3004,7 +3005,7 @@ addEventListener('resize', () => { if (scr === 3) trayMore(); });
 /* ---------------- 背景の色：色がつくカードを見せる ---------------- */
 function bgHint() {
   if (clean || scr !== 3 || cutShape !== 'tag3' || $('toolSheet').hidden || $('tBg').hidden) return;
-  const g = tagGeo()[bgCard]; if (!g) return;
+  if (bgCard < 0) return; const g = tagGeo()[bgCard]; if (!g) return;
   const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   cctx.save(); cctx.setTransform(1, 0, 0, 1, 0, 0);
   cctx.setLineDash([12, 10]); cctx.lineWidth = 5; cctx.strokeStyle = 'rgba(40,36,30,.55)'; cctx.strokeRect(x0 + 10, y0 + 10, x1 - x0 - 20, y1 - y0 - 20); cctx.setLineDash([]);
@@ -3012,9 +3013,10 @@ function bgHint() {
 }
 function bgWhichUI(t, i) {
   if (cutShape !== 'tag3') { t.textContent = ''; return; }
-  t.className = 'lab bgwhich'; t.textContent = '';
-  tagGeo().forEach((g, k) => { const b = document.createElement('button'); b.textContent = `${k + 1}枚目`; b.setAttribute('aria-pressed', k === i);
-    b.onclick = () => { bgCard = k; cur = null; updateBg(); selUI(); drawCard(); }; t.append(b); });
+  t.className = 'lab bgwhich';
+  if (i < 0) { t.innerHTML = '<span>色は<b>3枚ぜんぶ</b>に入ります。1枚だけ変えたいときは、そのカードをタップ</span>'; return; }
+  t.innerHTML = `<span><b>${i + 1}枚目のカードだけ</b>変えます</span>`;
+  const b = document.createElement('button'); b.textContent = 'ぜんぶに戻る'; b.onclick = () => { bgCard = -1; updateBg(); drawCard(); }; t.append(b);
 }
 // 背景の色を開いているときは、カードをタップすると、そのカードを選ぶ
 card.addEventListener('pointerdown', e => {
@@ -3022,9 +3024,8 @@ card.addEventListener('pointerdown', e => {
   const q = cpt(e), k = tagGeo().findIndex(g => { const ys = g.pts.map(p => p[1]); return q[1] >= Math.min(...ys) && q[1] <= Math.max(...ys); });
   if (k < 0) return; e.stopImmediatePropagation(); e.preventDefault(); bgCard = k; cur = null; updateBg(); selUI(); drawCard();
 }, true);
-card.addEventListener('pointerup', () => { if (cur) { const i = cardOf(cur); if (i >= 0 && i !== bgCard) { bgCard = i; if (!$('tBg').hidden) updateBg(); } } });
 { const _dcH = drawCard; drawCard = function () { _dcH(); try { bgHint(); } catch (e) {} }; }
-{ const _ot = openTool; openTool = function (t) { _ot(t); if (t === 'tBg') bgTouched = true; drawCard(); }; }
+{ const _ot = openTool; openTool = function (t) { if (t === 'tBg') bgCard = -1; _ot(t); if (t === 'tBg') bgTouched = true; drawCard(); }; }
 let bgTouched = false;
 
 /* ---------------- 手入れ：なぞって消す、の見本 ---------------- */
@@ -3068,7 +3069,7 @@ function coachTick() {
   if (scr === 2) return coachSay('スタンプができました。下の<b>「名前をつける →」</b>で次へ進みます');
   if (scr === 5) return coachSay(unnamed() ? '名前が空いていることばに、<b>名前</b>を入れましょう' : '名前を確かめたら、<b>「カードを組む →」</b>へ');
   if (scr === 3 && !stamps.length) return coachSay('上のスタンプを、指で<b>下のカードまで</b>動かしてみましょう');
-  if (scr === 3 && bgOpen) return coachSay('色を変える<b>カード</b>をタップしてから、<b>色</b>をえらびます。えらんだら「とじる」', true);
+  if (scr === 3 && bgOpen) return coachSay('色をえらぶと、<b>3枚ぜんぶ</b>に入ります。1枚だけ変えるときは、そのカードをタップ', true);
   if (scr === 3 && !bgTouched) return coachSay('<b>「背景の色」</b>を開いて、カードの色をえらんでみましょう');
   if (scr === 3) return coachSay('できたら下の<b>「できあがり →」</b>で仕上げます');
   $('coach').hidden = true;
