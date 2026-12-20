@@ -751,6 +751,9 @@ body[data-s="0"] .calday:not(:empty){position:fixed;left:0;right:0;bottom:0;marg
 .hcards{scroll-padding-inline:20px}
 body[data-s="0"] #vCard .sv .pc,body[data-s="0"] #vCard .sv.wip .wipbox{width:100%;aspect-ratio:100/148;object-fit:contain;display:block;box-sizing:border-box}
 body[data-s="0"] #vCard .sv .pc{background:#F6F2EA}
+body[data-s="0"] .zt{grid-template-columns:auto 1fr;padding:14px 16px}
+body[data-s="0"] .zt .zim{display:none}
+body[data-s="0"] .zt b{font-size:17px}
 body[data-s="0"]{padding-bottom:110px}
 @media (prefers-reduced-motion: reduce){.hwords button,body[data-s="0"] .calday:not(:empty),.hweek button.tap{animation:none}}
 </style>
@@ -796,7 +799,7 @@ body[data-s="0"]{padding-bottom:110px}
       <div class="caldays" id="calDays"></div>
       <div class="calday" id="calDay"></div>
     </div>
-    <div class="cseg" id="cseg" role="tablist" data-ht="stamp"><button data-v="card" aria-selected="true" hidden>ハガキ</button><button data-v="stamp" aria-selected="false">スタンプ</button><button data-v="zukan" aria-selected="false">一覧</button></div>
+    <div class="cseg" id="cseg" role="tablist" data-ht="stamp"><button data-v="card" aria-selected="true" hidden>ハガキ</button><button data-v="stamp" aria-selected="false">スタンプ</button><button data-v="zukan" aria-selected="false">つけた名前</button></div>
     <p class="cvdesc" id="cvDesc" data-ht="none"></p>
     <div class="fl cfl" id="cFl" data-ht="card stamp"><button data-f="month" aria-pressed="true"><span id="cFlM">この月</span></button><button data-f="all" aria-pressed="false">ぜんぶ</button><button data-f="fav" aria-pressed="false">♡ お気に入り <span id="favN">0</span></button></div>
     <div class="cview" id="vStamp">
