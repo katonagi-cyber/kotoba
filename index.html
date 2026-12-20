@@ -680,6 +680,10 @@ html.erdone .erdemo{display:none}
 .zt i{font-style:normal;font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .zt.fv::after{content:'♥';position:absolute;right:12px;top:8px;color:var(--red);font-size:13px}
 .zt.un{background:#fbfaf7}.zt.un .zim img{opacity:.55}
+
+.bgwhich{display:flex;gap:8px;margin:4px 0 10px!important}
+.bgwhich button{border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px}
+.bgwhich button[aria-pressed=true]{background:var(--ink);color:#fff}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -849,7 +853,7 @@ html.erdone .erdemo{display:none}
           <label class="chk"><input type="radio" name="ori" id="land">横</label></div>
         <label class="chk"><input type="checkbox" id="cutPrint" checked>印刷に細い灰色の切り取り線を入れる</label>
         <p class="hint">点線は切り取り線、細い枠は文字を置くと安全な範囲です。どちらも画面だけの目安で、印刷には入りません（切り取り線は上のチェックで印刷できます）。</p></div>
-      <div class="stepbox" id="tBg" hidden><h3>背景の色</h3><p class="bgnote">色は、<b>スタンプを置いたカード</b>につきます（点線のカード）</p><p class="lab" id="bgWhich"></p>
+      <div class="stepbox" id="tBg" hidden><h3>背景の色</h3><p class="bgnote">色を変える<b>カード</b>をえらんでから、色をえらびます。上のカードを直接タップしても選べます</p><p class="lab" id="bgWhich"></p>
         <div class="bgm" id="bgMode">
                     <button class="b tgl" data-m="near" aria-pressed="true">単色</button>
           <button class="b tgl" data-m="blend" aria-pressed="false">混ぜる</button>
@@ -1515,13 +1519,13 @@ function place(it) {
 
 /* background: from the first word on the card */
 function updateBg() {
-  const ci = cardOf(cur), cb = ci >= 0 ? cardBase(ci) : null;
+  const ci = bgCi(), cb = ci >= 0 ? cardBase(ci) : null;
   const base = cb || (stamps[0] ? stamps[0].it : null);
   if (base !== bgBase) { bgBase = base; bgSet = base ? bgOptions(base) : null; if (ci < 0) bgIdx = 0; }
   const w = $('bgSw'); w.textContent = '';
   document.querySelectorAll('#bgMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === effMode()));
   $('bgMix').hidden = effMode() === 'near';
-  { const i = cardOf(cur), t = $('bgWhich'); if (t) t.textContent = i >= 0 ? `${i + 1}枚目のカードの背景（ほかのカードはそのまま）` : 'カードのことばをタップすると、そのカードだけ変えられます'; } $('soft').checked = bgSoft;
+  { const i = bgCi(), t = $('bgWhich'); if (t) bgWhichUI(t, i); } $('soft').checked = bgSoft;
   if (effMode() !== 'near') {
     bgPal = mixPalette();
     const key = [bgMode, bgSeed, bgSoft, CW, CH, ...new Set(stamps.map(st => st.it.ph))].join();
@@ -1554,7 +1558,7 @@ const bgRGB = () => {
   if (bgMode !== 'near' && bgPal) { let L = 0, a = 0, b = 0, s = 0; bgPal.forEach(q => { L += q.lab[0] * q.share; a += q.lab[1] * q.share; b += q.lab[2] * q.share; s += q.share; }); return lab2rgb(L / s, a / s, b / s); }
   return bgSet ? bgSet.list[bgIdx] : [251, 250, 247];
 };
-document.querySelectorAll('#bgMode button').forEach(b => b.onclick = () => { snap(); const i = cardOf(cur); if (i >= 0) cardMode[i] = b.dataset.m; else { bgMode = b.dataset.m; cardMode = []; } updateBg(); inkUI(); drawCard(); });
+document.querySelectorAll('#bgMode button').forEach(b => b.onclick = () => { snap(); const i = bgCi(); if (i >= 0) cardMode[i] = b.dataset.m; else { bgMode = b.dataset.m; cardMode = []; } updateBg(); inkUI(); drawCard(); });
 $('reseed').onclick = () => { snap(); bgSeed = (bgSeed % 9973) + 1 + Math.floor(Math.random() * 500); updateBg(); drawCard(); };
 function patUI() { const w = $('patPick'); w.textContent = '';
   PATS.forEach(([k, t]) => { const b = document.createElement('button'); b.className = 'b tgl'; b.textContent = t; b.setAttribute('aria-pressed', k === pattern); b.onclick = () => { pattern = k; patUI(); drawCard(); }; w.append(b); }); }
@@ -1718,7 +1722,10 @@ function cardBase(i, sts) { sts = sts || stamps.filter(st => cardOf(st) === i); 
   if (cardSrc[i] && sts.some(st => st.it === cardSrc[i])) return cardSrc[i];
   return sts.reduce((a, b) => (b.it.stamp.width * b.it.stamp.height * b.s * b.s > a.it.stamp.width * a.it.stamp.height * a.s * a.s ? b : a)).it; }
 const cardOf = st => { if (!st || cutShape !== 'tag3') return -1; return tagGeo().findIndex(g => { const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]); return st.x >= Math.min(...xs) && st.x <= Math.max(...xs) && st.y >= Math.min(...ys) && st.y <= Math.max(...ys); }); };
-const effMode = () => { const i = cardOf(cur); return i >= 0 && cardMode[i] ? cardMode[i] : bgMode; };
+let bgCard = 0;
+const bgCi = () => cutShape === 'tag3' ? bgCard : -1;
+const stsFor = i => { if (i < 0) return stamps; const a = stamps.filter(st => cardOf(st) === i); return a.length ? a : stamps; };
+const effMode = () => { const i = bgCi(); return i >= 0 && cardMode[i] ? cardMode[i] : bgMode; };
 let cardCol = [], cardSel = [], cardTone = [], bgColG = null, bgSelG = null, bgToneG = 0.3;
 // 背景の候補：そのカードのことばを拾った写真の色（ことばのまわりの色を多めに）
 const PAPER = [[1.45, 0.035, '生成り'], [0.25, 0.07, '薄桜'], [1.0, 0.055, '砂'], [2.35, 0.065, '若草'], [3.6, 0.06, '水色'], [-0.95, 0.07, '藤']]
@@ -1754,8 +1761,8 @@ function perCardBg() {
   tagGeo().forEach((g, i) => {
     const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
-    const sts = stamps.filter(st => st.x >= x0 && st.x <= x1 && st.y >= y0 && st.y <= y1);
-    if (!sts.length) return;
+    let sts = stamps.filter(st => st.x >= x0 && st.x <= x1 && st.y >= y0 && st.y <= y1);
+    if (!sts.length) { if (cardCol[i] == null && cardSel[i] == null && cardMode[i] == null) return; sts = stamps; if (!sts.length) return; }
     const L = cardLook(i, sts); if (!L.cands.length) return;
     if (L.mode === 'near') { cctx.fillStyle = tonedHex(L.col, L.t); cctx.fillRect(x0, y0, w, h); return; }
     const pal = L.sel.map(q => ({lab: toneLab(q.lab, L.t), share: 1 / L.sel.length}));
@@ -1768,7 +1775,7 @@ function perCardBg() {
 }
 function newBgUI() {
   const box = $('bgNew'); if (!box) return; box.hidden = cutShape !== 'tag3'; if (box.hidden) return;
-  const ci = cardOf(cur), sts = ci >= 0 ? stamps.filter(st => cardOf(st) === ci) : stamps, L = cardLook(ci, sts), w = $('bgCand'); w.textContent = '';
+  const ci = bgCi(), sts = stsFor(ci), L = cardLook(ci, sts), w = $('bgCand'); w.textContent = '';
   $('bgCandLab').textContent = !L.cands.length ? 'ハガキにことばを置くと、そのことばを拾った写真の色から候補が出ます' : L.mode === 'near' ? '色を1つえらぶ' : '混ぜる色をえらぶ（いくつでも）';
   let lastG = null;
   L.cands.forEach(q => {
@@ -1784,8 +1791,8 @@ function newBgUI() {
   $('bgTone').value = L.t; $('bgRe').hidden = L.mode === 'near';
 }
 { let ts = false;
-  $('bgTone').addEventListener('input', e => { if (!ts) { snap(); ts = true; } const ci = cardOf(cur), v = +e.target.value; if (ci >= 0) cardTone[ci] = v; else { bgToneG = v; cardTone = []; }
-    document.querySelectorAll('#bgCand .chip').forEach((b, k) => { const ci2 = cardOf(cur), sts = ci2 >= 0 ? stamps.filter(st => cardOf(st) === ci2) : stamps, c = cardCands(sts)[k]; if (c) b.style.background = tonedHex(c, v); }); qdraw(); });
+  $('bgTone').addEventListener('input', e => { if (!ts) { snap(); ts = true; } const ci = bgCi(), v = +e.target.value; if (ci >= 0) cardTone[ci] = v; else { bgToneG = v; cardTone = []; }
+    document.querySelectorAll('#bgCand .chip').forEach((b, k) => { const ci2 = bgCi(), sts = stsFor(ci2), c = cardCands(sts)[k]; if (c) b.style.background = tonedHex(c, v); }); qdraw(); });
   $('bgTone').addEventListener('change', () => { ts = false; }); }
 $('reseed2').onclick = () => $('reseed').click();
 // 濃さ：1より上は、元の色より濃くする（薄い所を重ねて埋め、少し暗くする）
@@ -2997,18 +3004,25 @@ addEventListener('resize', () => { if (scr === 3) trayMore(); });
 /* ---------------- 背景の色：色がつくカードを見せる ---------------- */
 function bgHint() {
   if (clean || scr !== 3 || cutShape !== 'tag3' || $('toolSheet').hidden || $('tBg').hidden) return;
+  const g = tagGeo()[bgCard]; if (!g) return;
+  const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   cctx.save(); cctx.setTransform(1, 0, 0, 1, 0, 0);
-  tagGeo().forEach(g => {
-    const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const has = stamps.some(st => st.x >= x0 && st.x <= x1 && st.y >= y0 && st.y <= y1);
-    if (has) { cctx.setLineDash([10, 10]); cctx.lineWidth = 3; cctx.strokeStyle = 'rgba(40,36,30,.35)'; cctx.strokeRect(x0 + 10, y0 + 10, x1 - x0 - 20, y1 - y0 - 20); cctx.setLineDash([]); }
-    else { cctx.fillStyle = 'rgba(255,255,255,.6)'; cctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      cctx.fillStyle = '#8a857c'; cctx.font = `500 ${CW * 0.034}px "Zen Kaku Gothic New", sans-serif`; cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
-      cctx.fillText('スタンプを置くと、ここにも色がつきます', (x0 + x1) / 2, (y0 + y1) / 2); }
-  });
+  cctx.setLineDash([12, 10]); cctx.lineWidth = 5; cctx.strokeStyle = 'rgba(40,36,30,.55)'; cctx.strokeRect(x0 + 10, y0 + 10, x1 - x0 - 20, y1 - y0 - 20); cctx.setLineDash([]);
   cctx.restore();
 }
+function bgWhichUI(t, i) {
+  if (cutShape !== 'tag3') { t.textContent = ''; return; }
+  t.className = 'lab bgwhich'; t.textContent = '';
+  tagGeo().forEach((g, k) => { const b = document.createElement('button'); b.textContent = `${k + 1}枚目`; b.setAttribute('aria-pressed', k === i);
+    b.onclick = () => { bgCard = k; cur = null; updateBg(); selUI(); drawCard(); }; t.append(b); });
+}
+// 背景の色を開いているときは、カードをタップすると、そのカードを選ぶ
+card.addEventListener('pointerdown', e => {
+  if (scr !== 3 || cutShape !== 'tag3' || $('toolSheet').hidden || $('tBg').hidden) return;
+  const q = cpt(e), k = tagGeo().findIndex(g => { const ys = g.pts.map(p => p[1]); return q[1] >= Math.min(...ys) && q[1] <= Math.max(...ys); });
+  if (k < 0) return; e.stopImmediatePropagation(); e.preventDefault(); bgCard = k; cur = null; updateBg(); selUI(); drawCard();
+}, true);
+card.addEventListener('pointerup', () => { if (cur) { const i = cardOf(cur); if (i >= 0 && i !== bgCard) { bgCard = i; if (!$('tBg').hidden) updateBg(); } } });
 { const _dcH = drawCard; drawCard = function () { _dcH(); try { bgHint(); } catch (e) {} }; }
 { const _ot = openTool; openTool = function (t) { _ot(t); if (t === 'tBg') bgTouched = true; drawCard(); }; }
 let bgTouched = false;
@@ -3054,7 +3068,7 @@ function coachTick() {
   if (scr === 2) return coachSay('スタンプができました。下の<b>「名前をつける →」</b>で次へ進みます');
   if (scr === 5) return coachSay(unnamed() ? '名前が空いていることばに、<b>名前</b>を入れましょう' : '名前を確かめたら、<b>「カードを組む →」</b>へ');
   if (scr === 3 && !stamps.length) return coachSay('上のスタンプを、指で<b>下のカードまで</b>動かしてみましょう');
-  if (scr === 3 && bgOpen) return coachSay('色をえらぶと、<b>スタンプを置いたカード</b>に色がつきます。えらんだら「とじる」', true);
+  if (scr === 3 && bgOpen) return coachSay('色を変える<b>カード</b>をタップしてから、<b>色</b>をえらびます。えらんだら「とじる」', true);
   if (scr === 3 && !bgTouched) return coachSay('<b>「背景の色」</b>を開いて、カードの色をえらんでみましょう');
   if (scr === 3) return coachSay('できたら下の<b>「できあがり →」</b>で仕上げます');
   $('coach').hidden = true;
