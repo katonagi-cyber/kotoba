@@ -898,7 +898,7 @@ body[data-s="0"]{padding-bottom:110px}
   <div class="scraps" id="scraps"></div>
   <div class="bsheet" id="itemSheet" hidden>
     <div class="grab" aria-hidden="true"><i></i></div>
-    <div class="bshead"><span id="itemTtl">ことばの手入れ</span><span class="bsact"><button class="trashb" id="itemTrash" aria-label="このスタンプをすてる" title="このスタンプをすてる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tlab">すてる？</span></button><button class="b savebk" id="itemClose">✓ 決める</button></span></div>
+    <div class="bshead"><span id="itemTtl">ことばの手入れ</span><span class="bsact"><button class="trashb" id="itemTrash" aria-label="このスタンプをすてる" title="このスタンプをすてる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tlab">すてる？</span></button><button class="b savebk" id="itemClose">✓ 保存</button></span></div>
     <div class="namebox"><label for="itemName">このことばの名前</label><input type="text" id="itemName" placeholder="名前をつける（あとでもOK）" enterkeyhint="done" autocomplete="off"></div>
     <div id="list"></div>
   </div>
@@ -2427,7 +2427,7 @@ function toast(t) { let e = document.querySelector('.toast'); if (!e) { e = docu
   const start = e => { if (e.target.closest('button')) return; d0 = e.clientY; dy = 0; sh.classList.add('drag'); e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); };
   const move = e => { if (d0 == null) return; dy = Math.max(0, e.clientY - d0); sh.style.transform = `translateY(${dy}px)`; };
   const end = () => { if (d0 == null) return; d0 = null; sh.classList.remove('drag');
-    if (dy > Math.min(120, sh.offsetHeight * 0.25)) { sh.style.transform = `translateY(${sh.offsetHeight}px)`; setTimeout(() => { sh.style.transform = ''; $('itemClose').click(); }, 200); }
+    if (dy > Math.min(120, sh.offsetHeight * 0.25)) { sh.style.transform = `translateY(${sh.offsetHeight}px)`; setTimeout(() => { sh.style.transform = ''; closeItem(); }, 200); }
     else sh.style.transform = ''; };
   sh.querySelectorAll('.grab, .bshead').forEach(h => { h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move); h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end); });
 }
@@ -2453,7 +2453,7 @@ function flyToScraps(it, idx, from) {
   }, 380);
 }
 function closeItem() { if ($('itemSheet').hidden) return; $('itemSheet').hidden = true; document.body.classList.remove('sheeton'); renderScraps(); }
-$('itemClose').onclick = () => { const it = items[sel], idx = sel, from = $('itemSheet').querySelector('.item.on .erwrap, .erwrap')?.getBoundingClientRect(); closeItem(); paper(); try { renderNames(); } catch (e) {} refresh(); flyToScraps(it, idx, from); toast(it && (it.word || '').trim() ? `「${it.word.trim()}」を拾いました` : '拾いました。名前はあとでつけられます'); };
+$('itemClose').onclick = () => { if (items[sel]) items[sel]._snap = null; const it = items[sel], idx = sel, from = $('itemSheet').querySelector('.item.on .erwrap, .erwrap')?.getBoundingClientRect(); closeItem(); paper(); try { renderNames(); } catch (e) {} refresh(); flyToScraps(it, idx, from); toast(it && (it.word || '').trim() ? `「${it.word.trim()}」を拾いました` : '拾いました。名前はあとでつけられます'); };
 /* the loupe: shows what is under the finger, a little above it */
 const loupe = $('loupe'), lctx = loupe.getContext('2d');
 let lraf = 0, lev = null;
@@ -3149,7 +3149,7 @@ function coachTick() {
   if (!$('dateModal').hidden) { $('coach').hidden = true; return; }
   if (scr === 2 && sheetOpen) {
     const inp = $('itemSheet').querySelector('input[type=text]'), named = inp && inp.value.trim();
-    return coachSay(named ? '名前が入りました。右上の<b>「✓ 決める」</b>でスタンプになります' : 'スタンプに<b>名前</b>をつけます。たとえば「ルーツ」と入れてみましょう', true);
+    return coachSay(named ? '名前が入りました。右上の<b>「✓ 保存」</b>でスタンプになります' : 'スタンプに<b>名前</b>をつけます。たとえば「ルーツ」と入れてみましょう', true);
   }
   if (scr === 2 && !items.length) return coachSay('点線の所の<b>ロゴ</b>を、指で<b>ぐるっと</b>囲んでみましょう');
   if (scr === 2) return coachSay('スタンプができました。下の<b>「名前をつける →」</b>で次へ進みます');
@@ -3250,6 +3250,21 @@ function loupeGo(e, fn) {
 { const _set = setTab; setTab = function (t) { const same = t === htab; _set(t); if (same || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelectorAll('#s0 > :not(#htabs)').forEach(el => { if (!el.hidden && el.animate) el.animate([{opacity: 0}, {opacity: 1}], {duration: 280, easing: 'ease-out'}); }); }; }
 $('wipNote').onclick = () => setTab('card');
+
+/* 手入れシート：「保存」を押したときだけ残す。保存せずに閉じたら、開いたときの形に戻す */
+function itemSnap(it) { return {erase: it.erase.slice(), k: it.k, word: it.word, place: it.place, hist: it.hist.slice()}; }
+function itemChanged(it, sn) { if (!sn) return false; if (it.k !== sn.k || (it.word || '') !== (sn.word || '') || (it.place || '') !== (sn.place || '')) return true; for (let i = 0; i < sn.erase.length; i++) if (it.erase[i] !== sn.erase[i]) return true; return false; }
+function itemRevert(it) {
+  const sn = it._snap; it._snap = null; if (!sn || !items.includes(it)) return false; const ch = itemChanged(it, sn);
+  if (!ch) return false;
+  it.erase.set(sn.erase); it.k = sn.k; it.word = sn.word; it.place = sn.place; it.hist = sn.hist;
+  try { mask(it); paint(it); } catch (e) {} it.ver = (it.ver || 0) + 1;
+  const kk = it.el && it.el.querySelector('.kk'); if (kk) kk.value = 2.2 - it.k;
+  if (it.el) { const u = it.el.querySelector('.eundo'), al = it.el.querySelector('.eall'); if (u) u.disabled = !it.hist.length; if (al) al.disabled = !it.erase.some(v => v > 0); }
+  try { paper(); renderNames(); } catch (e) {} return true;
+}
+{ const _oiS = openItem; openItem = function (...a) { const r = _oiS.apply(this, a); const it = items[sel]; if (it) it._snap = itemSnap(it); return r; }; }
+{ const _ciS = closeItem; closeItem = function () { const open = !$('itemSheet').hidden, it = items[sel]; _ciS(); if (open && it && it._snap) { if (itemRevert(it)) { renderScraps(); toast('保存しなかったので、元に戻しました'); } } }; }
 const ready = document.fonts ? document.fonts.load('700 30px "Zen Kaku Gothic New"').catch(() => 0) : Promise.resolve();
 ready.finally(async () => {
   if (TRY) { await cLoad(); refresh(); goTo(0, false); addPhoto('photos/sample_roots.jpg', '見本', i => showPhoto(i)); goTo(2); $('coach').classList.add('first'); setTimeout(() => $('coach').classList.remove('first'), 2500); setInterval(coachTick, 300); coachTick(); return; }
