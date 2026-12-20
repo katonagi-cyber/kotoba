@@ -744,6 +744,10 @@ body[data-s="0"] .calday:not(:empty){position:fixed;left:0;right:0;bottom:0;marg
 .lfx.red{background:var(--red)}.lfx.wh{background:#fff;transition-delay:.07s,0s}
 .lfx.go{clip-path:circle(150vmax at var(--x) var(--y))}
 .lfx.out{opacity:0}
+.hcards .hwip{background:#fff;border:2px dashed var(--ink);box-shadow:none}
+.hwip .wb{aspect-ratio:100/148;border-radius:4px;background:#F6F2EA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;overflow:hidden}
+.hwip .wb img{max-width:90%;max-height:44px;aspect-ratio:auto;background:none;object-fit:contain}
+.hwip .go{font-size:12px;font-weight:700;color:var(--red);align-self:flex-start}
 body[data-s="0"]{padding-bottom:110px}
 @media (prefers-reduced-motion: reduce){.hwords button,body[data-s="0"] .calday:not(:empty),.hweek button.tap{animation:none}}
 </style>
@@ -777,8 +781,8 @@ body[data-s="0"]{padding-bottom:110px}
       <div class="hsh"><h2>直近の採集</h2><button class="hgo" data-go="cal">カレンダー ›</button></div>
       <div class="hweek" id="hWeek"></div>
       <div class="hwords" id="hWords"></div>
-      <button class="hcont" id="hCont" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l8 7-8 7"/></svg><span><b>つづきから</b><small id="hContSub"></small></span></button>
     </div>
+    <div class="hsec"><div class="hsh"><h2>ハガキ</h2><button class="hgo" data-go="card">ぜんぶ見る ›</button></div><div class="hcards" id="hCards"></div></div>
   </div>
   <div class="coll">
     <div class="collhead" data-ht="cal card stamp"><h2 id="hTtl">これまでの採集</h2><small id="collN"></small></div>
@@ -3183,7 +3187,6 @@ function renderHome() {
     w.append(b); }
   const ws = $('hWords'); ws.textContent = ''; const R = STAMPS.slice(0, 6);
   if (!R.length) ws.innerHTML = '<p class="hempty">まだありません。「はじめる」から、ことばを拾ってみましょう。</p>';
-  hContUI();
   R.forEach((x, i) => { const b = document.createElement('button'); b.style.setProperty('--r', ((i * 37 % 17) - 8) + 'deg'); b.style.setProperty('--d', (i * 0.06) + 's');
     const im = document.createElement('img'); im.src = x.img; im.alt = x.word || 'ことば'; b.append(im); b.onclick = () => { NAVL = R; openStamp(x); }; ws.append(b); });
   const cs = $('hCards'); if (!cs) return; cs.textContent = ''; const C = loadC();
@@ -3192,6 +3195,7 @@ function renderHome() {
   CI.forEach(ci => { const c = C[ci], b = document.createElement('button'), im = document.createElement('img'), t = document.createElement('b'), d = document.createElement('small');
     im.src = c.card; im.alt = 'ハガキ'; t.textContent = c.title || '（題なし）'; const dt = new Date(c.at || c.id || 0); d.textContent = `${dt.getMonth() + 1}.${dt.getDate()}`;
     b.append(im, t, d); b.onclick = () => openSaved(ci); cs.append(b); });
+  hContUI();
 }
 { const _cv = cviewUI; cviewUI = function () {
   if (htab === 'card') cview = 'card'; else if (htab === 'stamp' && cview === 'card') cview = 'stamp';
@@ -3213,9 +3217,14 @@ document.querySelectorAll('.hgo').forEach(b => b.onclick = () => setTab(b.datase
 let hContTok = 0;
 async function wipLatest() { let all = []; try { all = await wAll(); } catch (e) {} const L = all.filter(r => !r.done && ((r.items || []).length || (r.photos || []).some(Boolean)));
   return L.sort((a, b) => (b.updated || b.id) - (a.updated || a.id))[0] || null; }
-async function hContUI() { const tok = ++hContTok, r = await wipLatest(); if (tok !== hContTok) return; const b = $('hCont'); b.hidden = !r; if (!r) return;
-  const [y, m, d] = (r.date || ymd(r.id)).split('-').map(Number), n = (r.items || []).length;
-  $('hContSub').textContent = `${r.date === dayKey() ? '今日' : m + '月' + d + '日'}のつくりかけ・ことば${n}こ`; b.onclick = e => loupeGo(e, () => wipOpen(r)); }
+async function hContUI() { const tok = ++hContTok, r = await wipLatest(); if (tok !== hContTok) return; const cs = $('hCards'); if (!cs) return;
+  cs.querySelectorAll('.hwip').forEach(e => e.remove()); if (!r) return; cs.querySelector('.hempty')?.remove();
+  const [y, m, d] = (r.date || ymd(r.id)).split('-').map(Number), b = document.createElement('button'); b.className = 'hwip';
+  const wb = document.createElement('div'); wb.className = 'wb'; (r.items || []).slice(0, 4).forEach(x => { if (x.img) { const im = document.createElement('img'); im.src = x.img; im.alt = x.word || 'ことば'; wb.append(im); } });
+  if (!wb.children.length) { const t = document.createElement('small'); t.textContent = '写真をえらんだところ'; wb.append(t); }
+  const t = document.createElement('b'); t.textContent = (r.date === dayKey() ? '今日' : `${m}月${d}日`) + 'のつくりかけ';
+  const g = document.createElement('span'); g.className = 'go'; g.textContent = 'つづきから ›';
+  b.append(wb, t, g); b.onclick = e => loupeGo(e, () => wipOpen(r)); cs.prepend(b); cs.scrollLeft = 0; }
 function wipOpen(r) {
   if (r.id === workId) { goTo(r.scr === 5 ? 5 : Math.min(3, Math.max(1, r.scr || 2))); return; }
   if (workId || livePh()) { try { sessionStorage.setItem('kotoba-open', r.id); } catch (e) {} wNow(); setTimeout(() => location.reload(), 300); return; }
