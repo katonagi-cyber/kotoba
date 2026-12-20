@@ -756,6 +756,21 @@ body[data-s="0"] .zt .zim{display:none}
 body[data-s="0"] .zt b{font-size:17px}
 body[data-s="0"]{padding-bottom:110px}
 @media (prefers-reduced-motion: reduce){.hwords button,body[data-s="0"] .calday:not(:empty),.hweek button.tap{animation:none}}
+
+/* 組む：道具のシートも、手入れと同じ下からのシート。中身は1画面に収める */
+body[data-s="3"] #toolSheet:not([hidden]){max-height:72svh!important;border-radius:20px 20px 0 0;border-top:1px solid var(--line)!important;box-shadow:0 -4px 16px #0001!important;padding:2px 18px max(14px,env(safe-area-inset-bottom))!important;transition:transform .22s ease}
+#toolSheet.drag{transition:none!important}
+#toolSheet .grab{display:flex;justify-content:center;padding:8px 0 4px;cursor:grab;touch-action:none}
+#toolSheet .grab i{width:44px;height:5px;border-radius:3px;background:#0003}
+#toolSheet .bshead{touch-action:none;margin-bottom:4px!important}
+#toolSheet .stepbox > h3{display:none!important}
+#toolSheet .bgwhich{margin:0 0 8px!important}
+#toolSheet #bgMode{margin:0 0 6px}#toolSheet #bgMode button{min-height:34px;padding:4px 14px;font-size:13px}
+#bgCandLab{display:none!important}
+#bgNew .cands{gap:8px!important;margin:2px 0 6px!important}
+#bgNew .chip{width:36px!important;height:36px!important}
+#bgNew .cands .candh{margin:2px 0 -3px!important;font-size:10.5px!important}
+#bgNew .tone{margin-top:2px}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -931,6 +946,7 @@ body[data-s="0"]{padding-bottom:110px}
         <div class="selbar" id="selBar" hidden><button id="sbDup" aria-label="複製">⧉ 複製</button><button id="sbDel" aria-label="削除">✕ 削除</button></div></div>
     </div>
     <div class="side bsheet" id="toolSheet" hidden>
+      <div class="grab" aria-hidden="true"><i></i></div>
       <div class="bshead"><span id="toolTitle"></span><button class="lk" id="toolClose">とじる</button></div>
       <div class="stepbox" id="tShape" hidden><h3>カードの形と切り取り線</h3>
         <div class="bgm" id="cutShape"></div>
@@ -3265,6 +3281,14 @@ function itemRevert(it) {
 }
 { const _oiS = openItem; openItem = function (...a) { const r = _oiS.apply(this, a); const it = items[sel]; if (it) it._snap = itemSnap(it); return r; }; }
 { const _ciS = closeItem; closeItem = function () { const open = !$('itemSheet').hidden, it = items[sel]; _ciS(); if (open && it && it._snap) { if (itemRevert(it)) { renderScraps(); toast('保存しなかったので、元に戻しました'); } } }; }
+
+// 道具のシート：上のつまみ（見出し）を下へスワイプすると閉じる
+{ const sh = $('toolSheet'); let d0 = null, dy = 0;
+  const start = e => { if (e.target.closest('button')) return; d0 = e.clientY; dy = 0; sh.classList.add('drag'); e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); };
+  const move = e => { if (d0 == null) return; dy = Math.max(0, e.clientY - d0); sh.style.transform = `translateY(${dy}px)`; };
+  const end = () => { if (d0 == null) return; d0 = null; sh.classList.remove('drag');
+    if (dy > Math.min(100, sh.offsetHeight * 0.25)) { sh.style.transform = `translateY(${sh.offsetHeight}px)`; setTimeout(() => { sh.style.transform = ''; openTool(null); }, 200); } else sh.style.transform = ''; };
+  sh.querySelectorAll('.grab, .bshead').forEach(h => { h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move); h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end); }); }
 const ready = document.fonts ? document.fonts.load('700 30px "Zen Kaku Gothic New"').catch(() => 0) : Promise.resolve();
 ready.finally(async () => {
   if (TRY) { await cLoad(); refresh(); goTo(0, false); addPhoto('photos/sample_roots.jpg', '見本', i => showPhoto(i)); goTo(2); $('coach').classList.add('first'); setTimeout(() => $('coach').classList.remove('first'), 2500); setInterval(coachTick, 300); coachTick(); return; }
