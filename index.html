@@ -748,6 +748,9 @@ body[data-s="0"] .calday:not(:empty){position:fixed;left:0;right:0;bottom:0;marg
 .hwip .wb{aspect-ratio:100/148;border-radius:4px;background:#F6F2EA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;overflow:hidden}
 .hwip .wb img{max-width:90%;max-height:44px;aspect-ratio:auto;background:none;object-fit:contain}
 .hwip .go{font-size:12px;font-weight:700;color:var(--red);align-self:flex-start}
+.hcards{scroll-padding-inline:20px}
+body[data-s="0"] #vCard .sv .pc,body[data-s="0"] #vCard .sv.wip .wipbox{width:100%;aspect-ratio:100/148;object-fit:contain;display:block;box-sizing:border-box}
+body[data-s="0"] #vCard .sv .pc{background:#F6F2EA}
 body[data-s="0"]{padding-bottom:110px}
 @media (prefers-reduced-motion: reduce){.hwords button,body[data-s="0"] .calday:not(:empty),.hweek button.tap{animation:none}}
 </style>
@@ -793,8 +796,8 @@ body[data-s="0"]{padding-bottom:110px}
       <div class="caldays" id="calDays"></div>
       <div class="calday" id="calDay"></div>
     </div>
-    <div class="cseg" id="cseg" role="tablist" data-ht="stamp"><button data-v="card" aria-selected="true" hidden>ハガキ</button><button data-v="stamp" aria-selected="false">スタンプ帳</button><button data-v="zukan" aria-selected="false">ずかん</button></div>
-    <p class="cvdesc" id="cvDesc" data-ht="card stamp"></p>
+    <div class="cseg" id="cseg" role="tablist" data-ht="stamp"><button data-v="card" aria-selected="true" hidden>ハガキ</button><button data-v="stamp" aria-selected="false">スタンプ</button><button data-v="zukan" aria-selected="false">一覧</button></div>
+    <p class="cvdesc" id="cvDesc" data-ht="none"></p>
     <div class="fl cfl" id="cFl" data-ht="card stamp"><button data-f="month" aria-pressed="true"><span id="cFlM">この月</span></button><button data-f="all" aria-pressed="false">ぜんぶ</button><button data-f="fav" aria-pressed="false">♡ お気に入り <span id="favN">0</span></button></div>
     <div class="cview" id="vStamp">
       <div class="sbhead"><div class="sbn"><b id="sbN">0</b><span>こ拾った</span></div></div>
@@ -2764,7 +2767,7 @@ async function renderWip() {
     const [y, m, d] = r.date.split('-').map(Number);
     const h = document.createElement('h3'); h.textContent = (r.date === today ? '今日' : `${m}月${d}日`) + 'のつくりかけ' + (r.title ? '　' + r.title : '');
     const n = (r.items || []).length, st = (r.card && r.card.stamps || []).length;
-    const p = document.createElement('p'); p.className = 'when'; p.textContent = `ことば${n}こ` + (st ? '・カード組み途中' : '');
+    const p = document.createElement('p'); p.className = 'when'; p.hidden = true;
     const del = document.createElement('button'); del.className = 'wipdel'; del.textContent = '消す';
     del.onclick = async e => { e.stopPropagation(); if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'もう一度押すと消えます'; return; } await wDel(r.id); if (r.id === workId) location.reload(); else el.remove(); };
     el.onclick = () => {
