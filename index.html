@@ -710,9 +710,9 @@ body[data-s="0"] #vCal{background:#fff;border-radius:24px;padding:12px 10px}
 @keyframes hpop{from{transform:rotate(var(--r)) scale(.2);opacity:0}}
 .hcards{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:2px 20px 10px;scroll-snap-type:x mandatory;scrollbar-width:none}
 .hcards::-webkit-scrollbar,#vCard .saved::-webkit-scrollbar{display:none}
-.hcards button{flex:0 0 118px;scroll-snap-align:start;border:none;background:#fff;border-radius:10px;padding:7px;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);box-shadow:0 3px 0 #E6E0D4;cursor:pointer}
-.hcards img{width:100%;border-radius:4px;display:block}
-.hcards b{font-size:12px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hcards button{flex:0 0 124px;width:124px;min-width:0;scroll-snap-align:start;border:none;background:#fff;border-radius:10px;padding:7px;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);box-shadow:0 3px 0 #E6E0D4;cursor:pointer}
+.hcards img{width:100%;aspect-ratio:100/148;object-fit:contain;background:#F6F2EA;border-radius:4px;display:block}
+.hcards b{display:block;min-width:0;font-size:12px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hcards small{font-size:11px;color:var(--red);align-self:flex-end}
 .hempty{font-size:13px;color:var(--sub);margin:0}
 .hwords .hempty,.hcards .hempty{padding:6px 2px}
@@ -724,7 +724,7 @@ body[data-s="0"] .calday:not(:empty){position:fixed;left:0;right:0;bottom:0;marg
 @keyframes hsheet{from{transform:translateY(100%)}}
 .cdx{float:right;width:40px;height:40px;border-radius:50%;border:none;background:#F6F2EA;font-size:18px;cursor:pointer;margin:-2px -4px 0 8px}
 .htabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;height:66px;border-radius:33px;background:#1d1d1d;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;z-index:20;box-shadow:0 8px 20px rgba(29,29,29,.2)}
-.htabs button{display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;color:#8f8a82;font:inherit;font-size:10.5px;height:100%;cursor:pointer;padding:0}
+.htabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:none;color:#8f8a82;font:inherit;font-size:10.5px;height:100%;cursor:pointer;padding:0}
 .htabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .htabs button[aria-current=page]{color:#fff;font-weight:700}
 .htabs .hpick{justify-self:center;width:62px;height:62px;margin-top:-26px;border-radius:50%;background:var(--red);border:4px solid #F6F2EA;color:#fff;justify-content:center}
