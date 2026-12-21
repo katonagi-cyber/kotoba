@@ -789,6 +789,14 @@ html.trying #s0{visibility:hidden}
 #bgNew .crow::-webkit-scrollbar{display:none}
 #bgNew .chip{flex:0 0 40px!important;width:40px!important;height:40px!important;min-height:0!important;min-width:0!important;padding:0!important;aspect-ratio:1/1;border-radius:50%!important}
 #bgNew .cands{display:block!important}
+
+#tryVeil{position:fixed;inset:0;z-index:300;background:#F6F2EA;display:none;align-items:center;justify-content:center;opacity:0;transition:opacity .3s ease;pointer-events:none}
+#tryVeil p{margin:0;font-size:15px;letter-spacing:.14em;color:#28241e;opacity:0;transform:translateY(4px);transition:opacity .45s ease,transform .45s ease}
+#tryVeil.on,html.trying #tryVeil{display:flex}
+#tryVeil.vis,html.trying #tryVeil{opacity:1}
+#tryVeil.vis p.show{opacity:1;transform:none}
+#tryVeil.out{transition:opacity .55s ease}
+.coach.first{animation-delay:1.9s!important}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -799,6 +807,7 @@ html.trying #s0{visibility:hidden}
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
+<div id="tryVeil" aria-hidden="true"><p>見本の写真で、ためしてみます</p></div>
 <header class="top" id="top" hidden>
   <button class="nav" id="goBack" aria-label="ひとつ前の画面へ">‹</button>
   <ol class="steps" id="steps"><li data-g="1" role="button" tabindex="0"><i>1</i><b>拾う</b></li><li data-g="2" role="button" tabindex="0"><i>2</i><b>名づける</b></li><li data-g="3" role="button" tabindex="0"><i>3</i><b>組む</b></li></ol>
@@ -3170,7 +3179,7 @@ document.addEventListener('pointerdown', e => {
 
 /* ---------------- おためし（見本の写真で体験。何も残さない） ---------------- */
 const TRY = new URLSearchParams(location.search).has('try');
-$('tryBtn').onclick = () => { location.href = location.pathname + '?try=1'; };
+$('tryBtn').onclick = () => { const v = $('tryVeil'); v.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add('vis'))); setTimeout(() => { location.href = location.pathname + '?try=1'; }, 320); };
 const toHome = () => { location.href = location.pathname; };
 if (TRY) {
   document.documentElement.classList.remove('erdone');
@@ -3327,7 +3336,9 @@ function itemRevert(it) {
   [...w.children].forEach(el => { if (el.classList.contains('candh')) { row = document.createElement('div'); row.className = 'crow'; el.after(row); } else if (row && el !== row) row.append(el); }); }; }
 const ready = document.fonts ? document.fonts.load('700 30px "Zen Kaku Gothic New"').catch(() => 0) : Promise.resolve();
 ready.finally(async () => {
-  if (TRY) { await cLoad(); refresh(); addPhoto('photos/sample_roots.jpg', '見本', i => { showPhoto(i); goTo(2, false); document.documentElement.classList.remove('trying'); }); $('coach').classList.add('first'); setTimeout(() => $('coach').classList.remove('first'), 2500); setInterval(coachTick, 300); coachTick(); return; }
+  if (TRY) { await cLoad(); refresh(); const v = $('tryVeil'); v.classList.add('on', 'vis'); requestAnimationFrame(() => v.querySelector('p').classList.add('show')); const t0 = Date.now();
+    addPhoto('photos/sample_roots.jpg', '見本', i => { showPhoto(i); goTo(2, false); document.documentElement.classList.remove('trying');
+      setTimeout(() => { v.classList.add('out'); v.classList.remove('vis'); setTimeout(() => { v.classList.remove('on', 'out'); }, 600); }, Math.max(0, 1000 - (Date.now() - t0))); }); $('coach').classList.add('first'); setTimeout(() => $('coach').classList.remove('first'), 2500); setInterval(coachTick, 300); coachTick(); return; }
   await cLoad(); refresh(); renderSaved(); goTo(0, false); autoRestore();
   let open = null; try { open = sessionStorage.getItem('kotoba-open'); sessionStorage.removeItem('kotoba-open'); } catch (e) {}
   if (open) { const r = await wGet(+open); if (r) wRestore(r); }
