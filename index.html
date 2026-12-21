@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<script>if (/[?&]try\b/.test(location.search)) document.documentElement.classList.add('trying');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -773,6 +774,13 @@ body[data-s="3"] #toolSheet:not([hidden]){max-height:72svh!important;border-radi
 #bgNew .chip{width:36px!important;height:36px!important}
 #bgNew .cands .candh{margin:2px 0 -3px!important;font-size:10.5px!important}
 #bgNew .tone{margin-top:2px}
+
+body[data-s="0"] #vCard .sv.wip .wipbox{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center;gap:10px}
+body[data-s="0"] #vCard .sv.wip .wipbox img{max-width:80%;max-height:40px;margin:0 auto}
+body[data-s="0"] #vCard .sv.wip .wipbox .go{margin-top:10px}
+.coach .chead{display:flex;align-items:center;justify-content:space-between;gap:8px;align-self:stretch;width:100%}
+.coach #coachEnd{position:static!important;padding:4px 2px;font-size:12px;min-height:28px}
+html.trying #s0{visibility:hidden}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -867,7 +875,7 @@ body[data-s="3"] #toolSheet:not([hidden]){max-height:72svh!important;border-radi
   <div class="dmq"><button class="dmchip" id="dmToday">今日にする</button><label class="dmno"><input type="checkbox" id="dmNo">日付を入れない</label></div>
   <div class="dmact"><button class="dmback" id="dmCancel">もどる</button><button class="cta" id="dmOk">この日付でできあがり →</button></div>
 </div></div>
-<div class="coach" id="coach" hidden><span class="ctag">おためし</span><p id="coachT"></p><button id="coachEnd">やめる</button></div>
+<div class="coach" id="coach" hidden><div class="chead"><span class="ctag">おためし</span><button id="coachEnd">おためしをやめる</button></div><p id="coachT"></p></div>
 <div class="coachring" id="coachRing" hidden></div>
 <div class="modal" id="tryEnd" hidden><div class="mbox datebox">
   <h3>おためしは、ここまでです</h3>
@@ -2085,7 +2093,7 @@ function shrink(cv, max, type) {
 }
 function current(img = true) {
   if (img) items.forEach(it => { if (it.stampVer !== it.ver) { it.stamp = srcOf(it); it.stampVer = it.ver; it.tints = {}; it.segs = null; } });
-  return {title: $('ctitle').value.trim(), at: Date.now(),
+  return {title: $('ctitle').value.trim(), at: Date.now(), date: $('noDate').checked ? '' : ($('cdate').value || ''),
     words: items.map(it => ({word: it.word || '', place: it.place || '', photo: photos[it.ph].name, used: stamps.some(st => st.it === it), img: img ? shrink(it.stamp, 360) : ''}))};
 }
 function liveText() { $('ctext').value = items.length ? asText(current(false)) : ''; }
@@ -2873,9 +2881,15 @@ function textStamp(t) {
   x.fillStyle = '#EA4B2A'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + 2);
   return (TSC[t] = c.toDataURL());
 }
+
+// カレンダーに入れる日：カードの日付があればその日、なければ残した時刻（朝4時までは前の日あつかい）
+function cardDay(c) {
+  if (c.date && /^\d{4}-\d{2}-\d{2}$/.test(c.date)) { const [y, m, d] = c.date.split('-').map(Number); return new Date(y, m - 1, d, 12).getTime(); }
+  const t = c.at || c.id || 0; if (!t) return t; const d = new Date(t); return d.getHours() < 4 ? t - 5 * 3600 * 1000 : t;
+}
 async function gatherStamps() {
   const out = [], C = loadC();
-  C.forEach(c => (c.words || []).forEach((w, i) => out.push({key: `c${c.id || c.at}:${i}`, img: w.img || textStamp(w.word), noimg: !w.img, un: w.used === false, word: w.word || '', place: w.place || '', at: c.at || c.id || 0, title: c.title || '', card: c.card || '', cid: c.id })));
+  C.forEach(c => (c.words || []).forEach((w, i) => out.push({key: `c${c.id || c.at}:${i}`, img: w.img || textStamp(w.word), noimg: !w.img, un: w.used === false, word: w.word || '', place: w.place || '', at: cardDay(c), t: c.at || c.id || 0, title: c.title || '', card: c.card || '', cid: c.id })));
   let wl = []; try { wl = await wAll(); } catch (e) {}
   // 残したはずなのに「これまでの採集」に入っていない作品も、つくりかけの記録から拾い直す
   const covered = r => C.some(c => { const t = c.at || c.id || 0; return t >= r.id - 1000 && t <= (r.updated || r.id) + 120000; });
@@ -2927,7 +2941,7 @@ function layBoard(B, L, i0) {
   const cw = W / cols, ch = (H - 24) / rows, seen = sbSeen();
   L.forEach((x, i) => {
     const c = i % cols, r = Math.floor(i / cols), h = ((i + i0) * 2654435761) >>> 0;
-    const el = document.createElement('button'); el.className = 'st' + (FAV.has(x.key) ? ' fv' : '') + (x.at > seen ? ' new' : '') + (x.un ? ' unst' : '') + (sbSel && sbSel.has(x.key) ? ' on' : '');
+    const el = document.createElement('button'); el.className = 'st' + (FAV.has(x.key) ? ' fv' : '') + ((x.t || x.at) > seen ? ' new' : '') + (x.un ? ' unst' : '') + (sbSel && sbSel.has(x.key) ? ' on' : '');
     el.style.left = (cw * (c + .5) + ((h % 13) - 6) * cw / 60) + 'px'; el.style.top = (14 + ch * (r + .5) + (((h >> 5) % 11) - 5) * ch / 50) + 'px';
     el.style.setProperty('--r', (((h >> 9) % 21) - 10) + 'deg'); el.style.setProperty('--d', Math.min(.6, (i + i0) * 0.02) + 's'); if (sbPopped) el.style.animation = 'none';
     const im = document.createElement('img'); im.src = x.img; im.alt = x.word; im.style.maxWidth = Math.min(cw * 0.72, 140) + 'px'; im.style.maxHeight = Math.min(ch * 0.62, 100) + 'px';
@@ -3148,7 +3162,8 @@ if (TRY) {
   wSave = async () => {}; logE = () => {};
   $('keepBtn').onclick = () => toast('おためしでは残しません');
   $('goHome').onclick = $('homeBtn').onclick = toHome;
-  $('coachEnd').onclick = toHome; $('tryReal').onclick = toHome; $('tryAgain').onclick = () => location.reload();
+  $('coachEnd').onclick = toHome; { const _gb = $('goBack').onclick; $('goBack').onclick = () => { if (scr === 2) toHome(); else _gb(); }; }
+  addEventListener('popstate', () => { if (scr <= 1) toHome(); }); $('tryReal').onclick = toHome; $('tryAgain').onclick = () => location.reload();
 }
 function coachSay(t, top) { const c = $('coach'); if ($('coachT').innerHTML !== t) { $('coachT').innerHTML = t; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; } c.classList.toggle('top', !!top); c.hidden = false; }
 function coachRing(on) {
@@ -3293,7 +3308,7 @@ function itemRevert(it) {
   sh.querySelectorAll('.grab, .bshead').forEach(h => { h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move); h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end); }); }
 const ready = document.fonts ? document.fonts.load('700 30px "Zen Kaku Gothic New"').catch(() => 0) : Promise.resolve();
 ready.finally(async () => {
-  if (TRY) { await cLoad(); refresh(); goTo(0, false); addPhoto('photos/sample_roots.jpg', '見本', i => showPhoto(i)); goTo(2); $('coach').classList.add('first'); setTimeout(() => $('coach').classList.remove('first'), 2500); setInterval(coachTick, 300); coachTick(); return; }
+  if (TRY) { await cLoad(); refresh(); addPhoto('photos/sample_roots.jpg', '見本', i => { showPhoto(i); goTo(2, false); document.documentElement.classList.remove('trying'); }); $('coach').classList.add('first'); setTimeout(() => $('coach').classList.remove('first'), 2500); setInterval(coachTick, 300); coachTick(); return; }
   await cLoad(); refresh(); renderSaved(); goTo(0, false); autoRestore();
   let open = null; try { open = sessionStorage.getItem('kotoba-open'); sessionStorage.removeItem('kotoba-open'); } catch (e) {}
   if (open) { const r = await wGet(+open); if (r) wRestore(r); }
