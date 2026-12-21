@@ -336,6 +336,7 @@ body[data-s="3"] #card.land{width:min(100%,560px)}
 .study{margin:22px auto 0;max-width:420px;font-size:13px;color:var(--sub,#666);text-align:left}
 .study summary{cursor:pointer;text-align:center}
 .study .row{display:flex;gap:8px;align-items:center;margin:10px 0}
+.study .nosend input{flex:0 0 auto;width:auto}
 .study input{font-size:16px;flex:1;min-width:0;padding:6px 8px;border:1px solid var(--hair,#ccc);border-radius:4px}
 .study .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .homefoot .lk{display:block;margin:0 auto 10px}
@@ -865,10 +866,11 @@ html.trying #s0{visibility:hidden}
     <textarea class="txt" id="ctext" readonly hidden aria-label="書き出したテキスト"></textarea>
   </div>
   <div class="modal" id="diagModal" hidden><div class="mbox diagbox"><h3>この端末に残っているデータ</h3><p class="dsub">このブラウザの中を、日付ごとに数えました。</p><div id="diagOut">しらべています…</div><div class="dimp"><p>切り抜きの「復元ファイル」（.json）を受け取ったときは、ここから読み込みます。</p><label class="b">復元ファイルを読み込む<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div><div class="dbtns"><button class="b" id="diagCopy">結果をコピー</button><button class="b" id="diagClose">とじる</button></div></div></div>
-<div class="homefoot" data-ht="home"><button class="lk" id="howBtn">使いかたを見る</button><button class="lk" id="diagBtn">保存データを調べる</button><button class="b" id="qrBtn">このアプリのQRコード</button>
+<div class="homefoot" data-ht="home"><button class="lk" id="howBtn">使いかたを見る</button><button class="lk" id="diagBtn">保存データを調べる</button><button class="lk" id="sendAll">データを送る</button><button class="b" id="qrBtn">このアプリのQRコード</button>
     <details class="study" id="study"><summary>実験の記録</summary>
-      <p>このアプリでの操作（開いた日時、拾ったことばとその読み・場所のメモ、カードに使ったかどうか、画面ごとの時間など）を、この端末の中だけに記録しています。写真そのものは記録に入りません。</p>
-      <div class="row"><span>参加者ID</span><input type="text" id="pid" placeholder="例：P03" aria-label="参加者ID"></div>
+      <p>このアプリでの操作（開いた日時、拾ったことばとその読み・場所のメモ、カードに使ったかどうか、画面ごとの時間など）を記録し、実験のために研究者のもとへ自動で送っています。送るのは、この記録と、切り抜いたことば・ことばを拾った写真・できあがったハガキの画像です。写真の位置情報などの撮影情報は送りません。名前は送らず、下の番号で区別します。</p>
+      <div class="row"><span>参加者番号</span><input type="text" id="pid" placeholder="例：P03" aria-label="参加者ID"></div>
+      <label class="row nosend"><input type="checkbox" id="noSend"> この端末からは送らない（研究者の確認用）</label>
       <div class="bar"><button class="b" id="logOut">記録を書き出す（JSON）</button><button class="b" id="logClr">記録を消す</button></div>
       <p class="lab" id="logN"></p>
     </details></div>
@@ -2879,6 +2881,111 @@ $('logOut').onclick = () => {
 };
 $('logClr').onclick = () => { const b = $('logClr'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'ほんとうに消す（もう一度押す）'; setTimeout(() => { delete b.dataset.sure; b.textContent = '記録を消す'; }, 4000); return; }
   LOG = []; try { localStorage.removeItem(LKEY); } catch (e) {} delete b.dataset.sure; b.textContent = '記録を消す'; logUI(); };
+
+/* ---------------- C: 実験のデータを研究者のスプレッドシートへ自動で送る（画面には何も出さない） ----------------
+   番号は初回に自動でつくる（?p=P03 で指定も可、?send=0 でこの端末からは送らない）。
+   送るもの：操作の記録（まとめて）、拾ったときの切り抜きと元の写真（撮影情報なし）、できあがったハガキとことばの一覧。位置情報は送らない。 */
+const SEND_URL = 'https://script.google.com/macros/s/AKfycbwqrqgI-Dk_DP1HgOlwz7rRHO2eRcwb-OOhYWVWMezfZ-vQhklu43aEqQnLkZg1BGxQ/exec';
+const SENDQ_KEY = 'kotoba-sentq', LOGQ_KEY = 'kotoba-logq';
+(function () {
+  const qs = new URLSearchParams(location.search);
+  try {
+    if (qs.get('send') === '0') localStorage.setItem('kotoba-nosend', '1'); else if (qs.get('send') === '1') localStorage.removeItem('kotoba-nosend');
+    const qp = (qs.get('p') || '').trim().slice(0, 20); if (qp) localStorage.setItem('kotoba-pid', qp);
+    if (!localStorage.getItem('kotoba-pid')) { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let id = '';
+      const r = crypto.getRandomValues(new Uint8Array(4)); r.forEach(v => id += A[v % A.length]); localStorage.setItem('kotoba-pid', id); }
+    $('pid').value = localStorage.getItem('kotoba-pid') || '';
+  } catch (e) {}
+})();
+const pidNow = () => { try { return (localStorage.getItem('kotoba-pid') || '').trim() || 'noid'; } catch (e) { return 'noid'; } };
+const sendOn = () => { try { return !TRY && !localStorage.getItem('kotoba-nosend'); } catch (e) { return false; } };
+// 記録のひとつひとつに通し番号をつけ、どこまで送ったかを覚える
+let LOGQ = 0; try { LOGQ = +localStorage.getItem(LOGQ_KEY) || 0; } catch (e) {}
+LOG.forEach(e => { if (e.q == null) e.q = ++LOGQ; });
+const _logEQ = logE; logE = function (ev, d) { _logEQ(ev, d); const e = LOG[LOG.length - 1]; if (e && e.q == null) { e.q = ++LOGQ; try { localStorage.setItem(LOGQ_KEY, String(LOGQ)); } catch (x) {} } };
+try { localStorage.setItem(LOGQ_KEY, String(LOGQ)); } catch (e) {}
+function post(type, data, images, beacon) {
+  const body = JSON.stringify({pid: pidNow(), type, at: new Date().toISOString(), data: data || {}, images: images || undefined});
+  if (beacon && navigator.sendBeacon) { try { if (navigator.sendBeacon(SEND_URL, new Blob([body], {type: 'text/plain'}))) return Promise.resolve(); } catch (e) {} }
+  return fetch(SEND_URL, {method: 'POST', mode: 'no-cors', keepalive: body.length < 60000, headers: {'Content-Type': 'text/plain;charset=utf-8'}, body});
+}
+// 画像つきの送信：失敗したら少しあとでやり直す（このページを開いているあいだ）
+const OUT = [];
+let outBusy = false;
+function sendLater(type, data, images, force) { if (!force && !sendOn()) return; OUT.push({type, data, images, tries: 0}); pump(); }
+async function pump() {
+  if (outBusy || !OUT.length || !navigator.onLine) return; outBusy = true;
+  while (OUT.length) { const m = OUT[0];
+    try { await post(m.type, m.data, m.images); OUT.shift(); } catch (e) { if (++m.tries > 6) OUT.shift(); break; } }
+  outBusy = false; if (OUT.length) setTimeout(pump, 20000);
+}
+// 操作の記録：まだ送っていない分を、まとめて送る
+let logBusy = false;
+async function sendLog(beacon, force) {
+  if ((!force && !sendOn()) || logBusy) return; let sent = 0; try { sent = +localStorage.getItem(SENDQ_KEY) || 0; } catch (e) {}
+  let rest = LOG.filter(e => e.q > sent); if (!rest.length) return;
+  let n = Math.min(rest.length, 150), js;
+  while ((js = JSON.stringify(rest.slice(0, n))).length > 45000 && n > 1) n = Math.ceil(n / 2);
+  const part = rest.slice(0, n), last = part[part.length - 1].q;
+  logBusy = true;
+  try { await post('log', {from_q: part[0].q, to_q: last, n: part.length, sid: SID, ua: navigator.userAgent, events: js}, null, beacon);
+    try { localStorage.setItem(SENDQ_KEY, String(last)); } catch (e) {}
+    logBusy = false; if (rest.length > n && !beacon) setTimeout(() => sendLog(false, force), 1500);
+  } catch (e) { logBusy = false; }
+}
+setInterval(() => { sendLog(); pump(); }, 30000);
+setTimeout(() => sendLog(), 4000);
+window.addEventListener('online', () => { sendLog(); pump(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) sendLog(true); });
+// 拾ったとき：その切り抜き
+const _addItemS = addItem; addItem = function (ph, lasso, word, dc) { const n0 = items.length; _addItemS(ph, lasso, word, dc);
+  if (items.length === n0) return; const it = items[items.length - 1];
+  try { const P = photos[ph], im = {clip: shrink(srcOf(it), 360)};
+    // その写真から初めて拾ったときだけ、元の写真も送る（描き直すので位置情報などの撮影情報は入らない）
+    if (P && P.img && !P._sentWhole) { im.photo = shrink(P.img, 1600, 'image/jpeg'); P._sentWhole = true; }
+    sendLater('pick', {n: items.length, photo: P ? P.name || '' : '', with_photo: !!im.photo}, im); } catch (e) {} };
+// できあがり：ハガキと、使ったことば（読み・場所メモ・切り抜き）
+const _finishS = finish; finish = function () { _finishS();
+  try { const c = current(); const words = c.words.map((w, i) => ({i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used}));
+    const card0 = new Image(); card0.onload = () => { try {
+      sendLater('hagaki', {title: c.title, date: c.date, words: words.length, used: words.filter(w => w.used).length, list: JSON.stringify(words)}, {card: shrink(card0, 1480, 'image/jpeg')});
+      c.words.forEach((w, i) => sendLater('word', {i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used, card_title: c.title}, w.img ? {clip: w.img} : null));
+    } catch (e) {} }; card0.src = finalURL; } catch (e) {} };
+// 題をつけて残したとき
+const _keepS = $('keepBtn').onclick; $('keepBtn').onclick = function () { const had = savedAt; _keepS.apply(this, arguments);
+  if (savedAt != null) sendLater('keep', {title: $('ctitle').value.trim(), again: had != null}); };
+// この端末からは送らない（研究者自身の端末など）
+try { $('noSend').checked = !!localStorage.getItem('kotoba-nosend'); } catch (e) {}
+$('noSend').addEventListener('change', e => { try { if (e.target.checked) localStorage.setItem('kotoba-nosend', '1'); else localStorage.removeItem('kotoba-nosend'); } catch (x) {} });
+// 「データを送る」：念のため、本人の手でぜんぶ送り直す（記録・残したハガキ・ことば・写真）
+$('sendAll').onclick = async () => {
+  const b = $('sendAll'); if (b.dataset.busy) return; b.dataset.busy = 1;
+  if (!navigator.onLine) { toast('インターネットにつながっていないようです'); delete b.dataset.busy; return; }
+  try { localStorage.setItem(SENDQ_KEY, '0'); } catch (e) {}
+  sendLater('log_all', {n: LOG.length, ua: navigator.userAgent, summary: JSON.stringify(logSummary())}, null, true);
+  queueSaved(true, true);
+  const total = OUT.length; b.textContent = '送っています…';
+  await sendLog(false, true);
+  const t0 = Date.now();
+  while (OUT.length && Date.now() - t0 < 180000) { b.textContent = `送っています… ${total - OUT.length}/${total}`; pump(); await new Promise(r => setTimeout(r, 700)); }
+  b.textContent = 'データを送る'; delete b.dataset.busy;
+  toast(OUT.length ? 'ぜんぶは送れませんでした。電波のよいところで、もう一度押してください' : `送りました（参加者番号 ${pidNow()}）`);
+};
+// 残したハガキ・ことば・写真をまとめて送る（manual: 本人が押したとき / backfill: 自動送信が入る前に残した分）
+function queueSaved(force, manual) {
+  const all = loadC() || [];
+  all.forEach(c => { const tag = {manual: manual ? true : 'backfill', saved_at: c.id || c.at || '', title: c.title || ''};
+    sendLater('hagaki', Object.assign({date: c.date || '', words: (c.words || []).length, used: (c.words || []).filter(w => w.used).length,
+      list: JSON.stringify((c.words || []).map((w, i) => ({i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used})))}, tag), c.card ? {card: c.card} : null, force);
+    (c.words || []).forEach((w, i) => sendLater('word', Object.assign({i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used, card_title: c.title || ''}, tag), w.img ? {clip: w.img} : null, force));
+    (c.photos || []).forEach((ph, i) => sendLater('photo', Object.assign({i: i + 1}, tag), {photo: ph}, force)); });
+  return all.length;
+}
+// 自動送信が入る前から使っていた人の分：更新後に初めて開いたとき、残したものを1回だけ送る
+function backfill(tries) { try { if (!sendOn() || localStorage.getItem('kotoba-backfill1')) return;
+  if (CC === null && tries < 10) { setTimeout(() => backfill(tries + 1), 3000); return; }   // 保存場所の読み込みを待つ
+  localStorage.setItem('kotoba-backfill1', String(Date.now())); queueSaved(false, false); } catch (e) {} }
+setTimeout(() => backfill(0), 8000);
 
 
 /* ---------------- これまでの採集：スタンプ帳・カレンダー・ずかん ----------------
