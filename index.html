@@ -336,6 +336,7 @@ body[data-s="3"] #card.land{width:min(100%,560px)}
 .study{margin:22px auto 0;max-width:420px;font-size:13px;color:var(--sub,#666);text-align:left}
 .study summary{cursor:pointer;text-align:center}
 .study .row{display:flex;gap:8px;align-items:center;margin:10px 0}
+.study .nosend input{flex:0 0 auto;width:auto}
 .study input{font-size:16px;flex:1;min-width:0;padding:6px 8px;border:1px solid var(--hair,#ccc);border-radius:4px}
 .study .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .homefoot .lk{display:block;margin:0 auto 10px}
@@ -864,10 +865,11 @@ html.trying #s0{visibility:hidden}
     <textarea class="txt" id="ctext" readonly hidden aria-label="書き出したテキスト"></textarea>
   </div>
   <div class="modal" id="diagModal" hidden><div class="mbox diagbox"><h3>この端末に残っているデータ</h3><p class="dsub">このブラウザの中を、日付ごとに数えました。</p><div id="diagOut">しらべています…</div><div class="dimp"><p>切り抜きの「復元ファイル」（.json）を受け取ったときは、ここから読み込みます。</p><label class="b">復元ファイルを読み込む<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div><div class="dbtns"><button class="b" id="diagCopy">結果をコピー</button><button class="b" id="diagClose">とじる</button></div></div></div>
-<div class="homefoot" data-ht="home"><button class="lk" id="howBtn">使いかたを見る</button><button class="lk" id="diagBtn">保存データを調べる</button><button class="b" id="qrBtn">このアプリのQRコード</button>
+<div class="homefoot" data-ht="home"><button class="lk" id="howBtn">使いかたを見る</button><button class="lk" id="diagBtn">保存データを調べる</button><button class="lk" id="sendAll">データを送る</button><button class="b" id="qrBtn">このアプリのQRコード</button>
     <details class="study" id="study"><summary>実験の記録</summary>
       <p>このアプリでの操作（開いた日時、拾ったことばとその読み・場所のメモ、カードに使ったかどうか、画面ごとの時間など）を記録し、実験のために研究者のもとへ自動で送っています。送るのは、この記録と、切り抜いたことば・ことばを拾った写真・できあがったハガキの画像です。写真の位置情報などの撮影情報は送りません。名前は送らず、下の番号で区別します。</p>
       <div class="row"><span>参加者番号</span><input type="text" id="pid" placeholder="例：P03" aria-label="参加者ID"></div>
+      <label class="row nosend"><input type="checkbox" id="noSend"> この端末からは送らない（研究者の確認用）</label>
       <div class="bar"><button class="b" id="logOut">記録を書き出す（JSON）</button><button class="b" id="logClr">記録を消す</button></div>
       <p class="lab" id="logN"></p>
     </details></div>
@@ -2909,7 +2911,7 @@ function post(type, data, images, beacon) {
 // 画像つきの送信：失敗したら少しあとでやり直す（このページを開いているあいだ）
 const OUT = [];
 let outBusy = false;
-function sendLater(type, data, images) { if (!sendOn()) return; OUT.push({type, data, images, tries: 0}); pump(); }
+function sendLater(type, data, images, force) { if (!force && !sendOn()) return; OUT.push({type, data, images, tries: 0}); pump(); }
 async function pump() {
   if (outBusy || !OUT.length || !navigator.onLine) return; outBusy = true;
   while (OUT.length) { const m = OUT[0];
@@ -2918,8 +2920,8 @@ async function pump() {
 }
 // 操作の記録：まだ送っていない分を、まとめて送る
 let logBusy = false;
-async function sendLog(beacon) {
-  if (!sendOn() || logBusy) return; let sent = 0; try { sent = +localStorage.getItem(SENDQ_KEY) || 0; } catch (e) {}
+async function sendLog(beacon, force) {
+  if ((!force && !sendOn()) || logBusy) return; let sent = 0; try { sent = +localStorage.getItem(SENDQ_KEY) || 0; } catch (e) {}
   let rest = LOG.filter(e => e.q > sent); if (!rest.length) return;
   let n = Math.min(rest.length, 150), js;
   while ((js = JSON.stringify(rest.slice(0, n))).length > 45000 && n > 1) n = Math.ceil(n / 2);
@@ -2927,7 +2929,7 @@ async function sendLog(beacon) {
   logBusy = true;
   try { await post('log', {from_q: part[0].q, to_q: last, n: part.length, sid: SID, ua: navigator.userAgent, events: js}, null, beacon);
     try { localStorage.setItem(SENDQ_KEY, String(last)); } catch (e) {}
-    logBusy = false; if (rest.length > n && !beacon) setTimeout(() => sendLog(), 1500);
+    logBusy = false; if (rest.length > n && !beacon) setTimeout(() => sendLog(false, force), 1500);
   } catch (e) { logBusy = false; }
 }
 setInterval(() => { sendLog(); pump(); }, 30000);
@@ -2951,6 +2953,28 @@ const _finishS = finish; finish = function () { _finishS();
 // 題をつけて残したとき
 const _keepS = $('keepBtn').onclick; $('keepBtn').onclick = function () { const had = savedAt; _keepS.apply(this, arguments);
   if (savedAt != null) sendLater('keep', {title: $('ctitle').value.trim(), again: had != null}); };
+// この端末からは送らない（研究者自身の端末など）
+try { $('noSend').checked = !!localStorage.getItem('kotoba-nosend'); } catch (e) {}
+$('noSend').addEventListener('change', e => { try { if (e.target.checked) localStorage.setItem('kotoba-nosend', '1'); else localStorage.removeItem('kotoba-nosend'); } catch (x) {} });
+// 「データを送る」：念のため、本人の手でぜんぶ送り直す（記録・残したハガキ・ことば・写真）
+$('sendAll').onclick = async () => {
+  const b = $('sendAll'); if (b.dataset.busy) return; b.dataset.busy = 1;
+  if (!navigator.onLine) { toast('インターネットにつながっていないようです'); delete b.dataset.busy; return; }
+  try { localStorage.setItem(SENDQ_KEY, '0'); } catch (e) {}
+  sendLater('log_all', {n: LOG.length, ua: navigator.userAgent, summary: JSON.stringify(logSummary())}, null, true);
+  const all = loadC() || [];
+  all.forEach(c => { const tag = {manual: true, saved_at: c.id || c.at || '', title: c.title || ''};
+    sendLater('hagaki', Object.assign({date: c.date || '', words: (c.words || []).length, used: (c.words || []).filter(w => w.used).length,
+      list: JSON.stringify((c.words || []).map((w, i) => ({i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used})))}, tag), c.card ? {card: c.card} : null, true);
+    (c.words || []).forEach((w, i) => sendLater('word', Object.assign({i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used, card_title: c.title || ''}, tag), w.img ? {clip: w.img} : null, true));
+    (c.photos || []).forEach((ph, i) => sendLater('photo', Object.assign({i: i + 1}, tag), {photo: ph}, true)); });
+  const total = OUT.length; b.textContent = '送っています…';
+  await sendLog(false, true);
+  const t0 = Date.now();
+  while (OUT.length && Date.now() - t0 < 180000) { b.textContent = `送っています… ${total - OUT.length}/${total}`; pump(); await new Promise(r => setTimeout(r, 700)); }
+  b.textContent = 'データを送る'; delete b.dataset.busy;
+  toast(OUT.length ? 'ぜんぶは送れませんでした。電波のよいところで、もう一度押してください' : `送りました（参加者番号 ${pidNow()}）`);
+};
 
 
 /* ---------------- これまでの採集：スタンプ帳・カレンダー・ずかん ----------------
