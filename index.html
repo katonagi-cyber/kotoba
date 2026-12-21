@@ -742,9 +742,9 @@ body[data-s="0"] .calday:not(:empty){position:fixed;left:0;right:0;bottom:0;marg
 .hweek button.tap{animation:htap .22s ease-out}
 @keyframes htap{50%{transform:scale(.88)}}
 .lfx{position:fixed;inset:0;z-index:200;pointer-events:none;clip-path:circle(0px at var(--x) var(--y));transition:clip-path .5s cubic-bezier(.65,0,.35,1),opacity .3s}
-.lfx.red{inset:auto;left:var(--x);top:var(--y);width:64px;height:64px;margin:-32px 0 0 -32px;border:2.5px solid var(--red);border-radius:50%;clip-path:none;transform:scale(1);opacity:.9;transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s ease}
+.lfx.red{inset:auto;left:var(--x);top:var(--y);width:64px;height:64px;margin:-32px 0 0 -32px;border:2.5px solid var(--red);border-radius:50%;clip-path:none;transform:scale(1);opacity:.9;transition:transform .9s cubic-bezier(.25,.6,.3,1),opacity .9s ease}
 .lfx.red.go{clip-path:none;transform:scale(4.5);opacity:0}
-.lfx.wh{background:#F6F2EA;transition:clip-path .45s cubic-bezier(.5,0,.3,1),opacity .28s ease;transition-delay:.05s,0s}
+.lfx.wh{background:#F6F2EA;transition:clip-path .9s cubic-bezier(.45,0,.35,1),opacity .28s ease;transition-delay:.08s,0s}
 .lfx.go{clip-path:circle(150vmax at var(--x) var(--y))}
 .lfx.out{opacity:0}
 .hcards .hwip{background:#fff;border:2px dashed var(--ink);box-shadow:none}
@@ -3304,9 +3304,17 @@ function loupeGo(e, fn, line = 'ことばを、拾いにいきます') {
     const v = $('tryVeil'), p = v.querySelector('p'); p.textContent = line; p.classList.remove('show'); v.classList.remove('out'); v.classList.add('on', 'vis');
     L[0].remove(); L[1].remove(); requestAnimationFrame(() => p.classList.add('show')); fn();
     setTimeout(() => { v.classList.add('out'); v.classList.remove('vis'); setTimeout(() => { v.classList.remove('on', 'out'); p.classList.remove('show'); }, 600); }, 950);
-  }, 480);
+  }, 980);
 }
-{ const _st = $('start').onclick; $('start').onclick = e => loupeGo(e, _st); $('hPick').onclick = e => loupeGo(e, _st); }
+// はじめる：動きなしで、生成りに溶けて一行出してから次へ（おためしと同じ）
+function veilGo(fn, line = 'ことばを、拾いにいきます') {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { fn(); return; }
+  const v = $('tryVeil'), p = v.querySelector('p'); p.textContent = line; p.classList.remove('show'); v.classList.remove('out', 'vis'); v.classList.add('on');
+  requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add('vis')));
+  setTimeout(() => { p.classList.add('show'); fn();
+    setTimeout(() => { v.classList.add('out'); v.classList.remove('vis'); setTimeout(() => { v.classList.remove('on', 'out'); p.classList.remove('show'); }, 600); }, 950); }, 330);
+}
+{ const _st = $('start').onclick; $('start').onclick = () => veilGo(_st); $('hPick').onclick = e => loupeGo(e, _st); }
 /* タブを切りかえたら、ふわっと出す */
 { const _set = setTab; setTab = function (t) { const same = t === htab; _set(t); if (same || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelectorAll('#s0 > :not(#htabs)').forEach(el => { if (!el.hidden && el.animate) el.animate([{opacity: 0}, {opacity: 1}], {duration: 280, easing: 'ease-out'}); }); }; }
