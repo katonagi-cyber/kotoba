@@ -866,7 +866,7 @@ html.trying #s0{visibility:hidden}
   <div class="modal" id="diagModal" hidden><div class="mbox diagbox"><h3>この端末に残っているデータ</h3><p class="dsub">このブラウザの中を、日付ごとに数えました。</p><div id="diagOut">しらべています…</div><div class="dimp"><p>切り抜きの「復元ファイル」（.json）を受け取ったときは、ここから読み込みます。</p><label class="b">復元ファイルを読み込む<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div><div class="dbtns"><button class="b" id="diagCopy">結果をコピー</button><button class="b" id="diagClose">とじる</button></div></div></div>
 <div class="homefoot" data-ht="home"><button class="lk" id="howBtn">使いかたを見る</button><button class="lk" id="diagBtn">保存データを調べる</button><button class="b" id="qrBtn">このアプリのQRコード</button>
     <details class="study" id="study"><summary>実験の記録</summary>
-      <p>このアプリでの操作（開いた日時、拾ったことばとその読み・場所のメモ、カードに使ったかどうか、画面ごとの時間など）を記録し、実験のために研究者のもとへ自動で送っています。送るのは、この記録と、切り抜いたことば・できあがったハガキの画像です。元の写真全体と位置情報は送りません。名前は送らず、下の番号で区別します。</p>
+      <p>このアプリでの操作（開いた日時、拾ったことばとその読み・場所のメモ、カードに使ったかどうか、画面ごとの時間など）を記録し、実験のために研究者のもとへ自動で送っています。送るのは、この記録と、切り抜いたことば・ことばを拾った写真・できあがったハガキの画像です。写真の位置情報などの撮影情報は送りません。名前は送らず、下の番号で区別します。</p>
       <div class="row"><span>参加者番号</span><input type="text" id="pid" placeholder="例：P03" aria-label="参加者ID"></div>
       <div class="bar"><button class="b" id="logOut">記録を書き出す（JSON）</button><button class="b" id="logClr">記録を消す</button></div>
       <p class="lab" id="logN"></p>
@@ -2881,7 +2881,7 @@ $('logClr').onclick = () => { const b = $('logClr'); if (!b.dataset.sure) { b.da
 
 /* ---------------- C: 実験のデータを研究者のスプレッドシートへ自動で送る（画面には何も出さない） ----------------
    番号は初回に自動でつくる（?p=P03 で指定も可、?send=0 でこの端末からは送らない）。
-   送るもの：操作の記録（まとめて）、拾ったときの切り抜き、できあがったハガキとことばの一覧。元の写真全体と位置情報は送らない。 */
+   送るもの：操作の記録（まとめて）、拾ったときの切り抜きと元の写真（撮影情報なし）、できあがったハガキとことばの一覧。位置情報は送らない。 */
 const SEND_URL = 'https://script.google.com/macros/s/AKfycbwqrqgI-Dk_DP1HgOlwz7rRHO2eRcwb-OOhYWVWMezfZ-vQhklu43aEqQnLkZg1BGxQ/exec';
 const SENDQ_KEY = 'kotoba-sentq', LOGQ_KEY = 'kotoba-logq';
 (function () {
@@ -2937,7 +2937,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) sendL
 // 拾ったとき：その切り抜き
 const _addItemS = addItem; addItem = function (ph, lasso, word, dc) { const n0 = items.length; _addItemS(ph, lasso, word, dc);
   if (items.length === n0) return; const it = items[items.length - 1];
-  try { sendLater('pick', {n: items.length, photo: photos[ph] ? photos[ph].name || '' : ''}, {clip: shrink(srcOf(it), 360)}); } catch (e) {} };
+  try { const P = photos[ph], im = {clip: shrink(srcOf(it), 360)};
+    // その写真から初めて拾ったときだけ、元の写真も送る（描き直すので位置情報などの撮影情報は入らない）
+    if (P && P.img && !P._sentWhole) { im.photo = shrink(P.img, 1600, 'image/jpeg'); P._sentWhole = true; }
+    sendLater('pick', {n: items.length, photo: P ? P.name || '' : '', with_photo: !!im.photo}, im); } catch (e) {} };
 // できあがり：ハガキと、使ったことば（読み・場所メモ・切り抜き）
 const _finishS = finish; finish = function () { _finishS();
   try { const c = current(); const words = c.words.map((w, i) => ({i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used}));
