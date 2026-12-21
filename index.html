@@ -781,6 +781,14 @@ body[data-s="0"] #vCard .sv.wip .wipbox .go{margin-top:10px}
 .coach .chead{display:flex;align-items:center;justify-content:space-between;gap:8px;align-self:stretch;width:100%}
 .coach #coachEnd{position:static!important;padding:4px 2px;font-size:12px;min-height:28px}
 html.trying #s0{visibility:hidden}
+
+#toolSheet .bgwhich{flex-direction:column;align-items:flex-start!important;gap:2px!important}
+#toolSheet .bgwhich .bw1{font-size:13px;color:var(--ink)}#toolSheet .bgwhich .bw2{font-size:11.5px;color:var(--sub)}
+#toolSheet .bgwhich button{margin-top:4px;padding:4px 12px;font-size:12px;min-height:30px}
+#bgNew .crow{display:flex;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:3px 2px 4px;margin:0 -18px 2px 0}
+#bgNew .crow::-webkit-scrollbar{display:none}
+#bgNew .chip{flex:0 0 40px!important;width:40px!important;height:40px!important;min-height:0!important;min-width:0!important;padding:0!important;aspect-ratio:1/1;border-radius:50%!important}
+#bgNew .cands{display:block!important}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -3123,7 +3131,14 @@ addEventListener('resize', () => { if (scr === 3) trayMore(); });
 /* ---------------- 背景の色：色がつくカードを見せる ---------------- */
 function bgHint() {
   if (clean || scr !== 3 || cutShape !== 'tag3' || $('toolSheet').hidden || $('tBg').hidden) return;
-  if (bgCard < 0) return; const g = tagGeo()[bgCard]; if (!g) return;
+  if (bgCard < 0) {   // どのカードも、タップすれば1枚だけにできる、と見せる
+    cctx.save(); cctx.setTransform(1, 0, 0, 1, 0, 0); const fs = CW * 0.03;
+    tagGeo().forEach(g => { const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]), x1 = Math.max(...xs), y0 = Math.min(...ys);
+      cctx.font = `700 ${fs}px "Zen Kaku Gothic New", sans-serif`; const label = 'この1枚だけ', w = cctx.measureText(label).width + fs * 1.6, h = fs * 1.9, x = x1 - w - fs * 1.2, y = y0 + fs * 0.9;
+      cctx.fillStyle = 'rgba(255,255,255,.92)'; cctx.strokeStyle = 'rgba(40,36,30,.5)'; cctx.lineWidth = 2; cctx.beginPath(); cctx.roundRect(x, y, w, h, h / 2); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#28241e'; cctx.textAlign = 'center'; cctx.textBaseline = 'middle'; cctx.fillText(label, x + w / 2, y + h / 2 + 1); });
+    cctx.restore(); return; }
+  const g = tagGeo()[bgCard]; if (!g) return;
   const xs = g.pts.map(p => p[0]), ys = g.pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   cctx.save(); cctx.setTransform(1, 0, 0, 1, 0, 0);
   cctx.setLineDash([12, 10]); cctx.lineWidth = 5; cctx.strokeStyle = 'rgba(40,36,30,.55)'; cctx.strokeRect(x0 + 10, y0 + 10, x1 - x0 - 20, y1 - y0 - 20); cctx.setLineDash([]);
@@ -3132,9 +3147,9 @@ function bgHint() {
 function bgWhichUI(t, i) {
   if (cutShape !== 'tag3') { t.textContent = ''; return; }
   t.className = 'lab bgwhich';
-  if (i < 0) { t.innerHTML = '<span>色は<b>3枚ぜんぶ</b>に入ります。1枚だけ変えたいときは、そのカードをタップ</span>'; return; }
-  t.innerHTML = `<span><b>${i + 1}枚目のカードだけ</b>変えます</span>`;
-  const b = document.createElement('button'); b.textContent = 'ぜんぶに戻る'; b.onclick = () => { bgCard = -1; updateBg(); drawCard(); }; t.append(b);
+  if (i < 0) { t.innerHTML = '<span class="bw1">いまは<b>3枚ぜんぶ</b>に色が入ります</span><span class="bw2">1枚だけ変えたいときは、上のカードの<b>「この1枚だけ」</b>をタップ</span>'; return; }
+  t.innerHTML = `<span class="bw1"><b>${i + 1}枚目のカードだけ</b>変えます</span>`;
+  const b = document.createElement('button'); b.textContent = '← 3枚ぜんぶに戻る'; b.onclick = () => { bgCard = -1; updateBg(); drawCard(); }; t.append(b);
 }
 // 背景の色を開いているときは、カードをタップすると、そのカードを選ぶ
 card.addEventListener('pointerdown', e => {
@@ -3188,7 +3203,7 @@ function coachTick() {
   if (scr === 2) return coachSay('スタンプができました。下の<b>「名前をつける →」</b>で次へ進みます');
   if (scr === 5) return coachSay(unnamed() ? '名前が空いていることばに、<b>名前</b>を入れましょう' : '名前を確かめたら、<b>「カードを組む →」</b>へ');
   if (scr === 3 && !stamps.length) return coachSay('上のスタンプを、指で<b>下のカードまで</b>動かしてみましょう');
-  if (scr === 3 && bgOpen) return coachSay('色をえらぶと、<b>3枚ぜんぶ</b>に入ります。1枚だけ変えるときは、そのカードをタップ', true);
+  if (scr === 3 && bgOpen) return coachSay('色をえらぶと、<b>3枚ぜんぶ</b>に入ります。1枚だけ変えるときは、カードの<b>「この1枚だけ」</b>をタップ', true);
   if (scr === 3 && !bgTouched) return coachSay('<b>「背景の色」</b>を開いて、カードの色をえらんでみましょう');
   if (scr === 3) return coachSay('できたら下の<b>「できあがり →」</b>で仕上げます');
   $('coach').hidden = true;
@@ -3306,6 +3321,10 @@ function itemRevert(it) {
   const end = () => { if (d0 == null) return; d0 = null; sh.classList.remove('drag');
     if (dy > Math.min(100, sh.offsetHeight * 0.25)) { sh.style.transform = `translateY(${sh.offsetHeight}px)`; setTimeout(() => { sh.style.transform = ''; openTool(null); }, 200); } else sh.style.transform = ''; };
   sh.querySelectorAll('.grab, .bshead').forEach(h => { h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move); h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end); }); }
+
+// 色の丸：まとまりごとに1行、はみ出したら横にスライド
+{ const _nb = newBgUI; newBgUI = function () { _nb(); const w = $('bgCand'); if (!w) return; let row = null;
+  [...w.children].forEach(el => { if (el.classList.contains('candh')) { row = document.createElement('div'); row.className = 'crow'; el.after(row); } else if (row && el !== row) row.append(el); }); }; }
 const ready = document.fonts ? document.fonts.load('700 30px "Zen Kaku Gothic New"').catch(() => 0) : Promise.resolve();
 ready.finally(async () => {
   if (TRY) { await cLoad(); refresh(); addPhoto('photos/sample_roots.jpg', '見本', i => { showPhoto(i); goTo(2, false); document.documentElement.classList.remove('trying'); }); $('coach').classList.add('first'); setTimeout(() => $('coach').classList.remove('first'), 2500); setInterval(coachTick, 300); coachTick(); return; }
