@@ -744,7 +744,7 @@ body[data-s="0"] .calday:not(:empty){position:fixed;left:0;right:0;bottom:0;marg
 .lfx{position:fixed;inset:0;z-index:200;pointer-events:none;clip-path:circle(0px at var(--x) var(--y));transition:clip-path .5s cubic-bezier(.65,0,.35,1),opacity .3s}
 .lfx.red{inset:auto;left:var(--x);top:var(--y);width:64px;height:64px;margin:-32px 0 0 -32px;border:2.5px solid var(--red);border-radius:50%;clip-path:none;transform:scale(1);opacity:.9;transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s ease}
 .lfx.red.go{clip-path:none;transform:scale(4.5);opacity:0}
-.lfx.wh{background:#fff;transition:clip-path .45s cubic-bezier(.5,0,.3,1),opacity .28s ease;transition-delay:.05s,0s}
+.lfx.wh{background:#F6F2EA;transition:clip-path .45s cubic-bezier(.5,0,.3,1),opacity .28s ease;transition-delay:.05s,0s}
 .lfx.go{clip-path:circle(150vmax at var(--x) var(--y))}
 .lfx.out{opacity:0}
 .hcards .hwip{background:#fff;border:2px dashed var(--ink);box-shadow:none}
@@ -3287,20 +3287,24 @@ async function hContUI() { const tok = ++hContTok, r = await wipLatest(); if (to
   if (!wb.children.length) { const t = document.createElement('small'); t.textContent = '写真をえらんだところ'; wb.append(t); }
   const t = document.createElement('b'); t.textContent = (r.date === dayKey() ? '今日' : `${m}月${d}日`) + 'のつくりかけ';
   const g = document.createElement('span'); g.className = 'go'; g.textContent = 'つづきから ›';
-  b.append(wb, t, g); b.onclick = e => loupeGo(e, () => wipOpen(r)); cs.prepend(b); cs.scrollLeft = 0; }
+  b.append(wb, t, g); b.onclick = e => loupeGo(e, () => wipOpen(r), 'つづきから、はじめます'); cs.prepend(b); cs.scrollLeft = 0; }
 function wipOpen(r) {
   if (r.id === workId) { goTo(r.scr === 5 ? 5 : Math.min(3, Math.max(1, r.scr || 2))); return; }
   if (workId || livePh()) { try { sessionStorage.setItem('kotoba-open', r.id); } catch (e) {} wNow(); setTimeout(() => location.reload(), 300); return; }
   wRestore(r);
 }
 /* 虫めがねでのぞきこむように、次の画面へ */
-function loupeGo(e, fn) {
+function loupeGo(e, fn, line = 'ことばを、拾いにいきます') {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { fn(); return; }
   const t = e && e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget.getBoundingClientRect() : null;
   const x = t ? t.left + t.width / 2 : innerWidth / 2, y = t ? t.top + t.height / 2 : innerHeight / 2;
   const L = ['red', 'wh'].map(c => { const d = document.createElement('div'); d.className = 'lfx ' + c; d.style.setProperty('--x', x + 'px'); d.style.setProperty('--y', y + 'px'); document.body.append(d); return d; });
   requestAnimationFrame(() => requestAnimationFrame(() => L.forEach(d => d.classList.add('go'))));
-  setTimeout(() => { fn(); L[0].remove(); setTimeout(() => { L[1].classList.add('out'); setTimeout(() => L[1].remove(), 300); }, 40); }, 480);
+  setTimeout(() => {   // 円が広がりきったら、生成りの地に一行だけ出してから、次の画面へ
+    const v = $('tryVeil'), p = v.querySelector('p'); p.textContent = line; p.classList.remove('show'); v.classList.remove('out'); v.classList.add('on', 'vis');
+    L[0].remove(); L[1].remove(); requestAnimationFrame(() => p.classList.add('show')); fn();
+    setTimeout(() => { v.classList.add('out'); v.classList.remove('vis'); setTimeout(() => { v.classList.remove('on', 'out'); p.classList.remove('show'); }, 600); }, 950);
+  }, 480);
 }
 { const _st = $('start').onclick; $('start').onclick = e => loupeGo(e, _st); $('hPick').onclick = e => loupeGo(e, _st); }
 /* タブを切りかえたら、ふわっと出す */
