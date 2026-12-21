@@ -2962,12 +2962,7 @@ $('sendAll').onclick = async () => {
   if (!navigator.onLine) { toast('インターネットにつながっていないようです'); delete b.dataset.busy; return; }
   try { localStorage.setItem(SENDQ_KEY, '0'); } catch (e) {}
   sendLater('log_all', {n: LOG.length, ua: navigator.userAgent, summary: JSON.stringify(logSummary())}, null, true);
-  const all = loadC() || [];
-  all.forEach(c => { const tag = {manual: true, saved_at: c.id || c.at || '', title: c.title || ''};
-    sendLater('hagaki', Object.assign({date: c.date || '', words: (c.words || []).length, used: (c.words || []).filter(w => w.used).length,
-      list: JSON.stringify((c.words || []).map((w, i) => ({i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used})))}, tag), c.card ? {card: c.card} : null, true);
-    (c.words || []).forEach((w, i) => sendLater('word', Object.assign({i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used, card_title: c.title || ''}, tag), w.img ? {clip: w.img} : null, true));
-    (c.photos || []).forEach((ph, i) => sendLater('photo', Object.assign({i: i + 1}, tag), {photo: ph}, true)); });
+  queueSaved(true, true);
   const total = OUT.length; b.textContent = '送っています…';
   await sendLog(false, true);
   const t0 = Date.now();
@@ -2975,6 +2970,21 @@ $('sendAll').onclick = async () => {
   b.textContent = 'データを送る'; delete b.dataset.busy;
   toast(OUT.length ? 'ぜんぶは送れませんでした。電波のよいところで、もう一度押してください' : `送りました（参加者番号 ${pidNow()}）`);
 };
+// 残したハガキ・ことば・写真をまとめて送る（manual: 本人が押したとき / backfill: 自動送信が入る前に残した分）
+function queueSaved(force, manual) {
+  const all = loadC() || [];
+  all.forEach(c => { const tag = {manual: manual ? true : 'backfill', saved_at: c.id || c.at || '', title: c.title || ''};
+    sendLater('hagaki', Object.assign({date: c.date || '', words: (c.words || []).length, used: (c.words || []).filter(w => w.used).length,
+      list: JSON.stringify((c.words || []).map((w, i) => ({i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used})))}, tag), c.card ? {card: c.card} : null, force);
+    (c.words || []).forEach((w, i) => sendLater('word', Object.assign({i: i + 1, yomi: w.word, place: w.place, photo: w.photo, used: w.used, card_title: c.title || ''}, tag), w.img ? {clip: w.img} : null, force));
+    (c.photos || []).forEach((ph, i) => sendLater('photo', Object.assign({i: i + 1}, tag), {photo: ph}, force)); });
+  return all.length;
+}
+// 自動送信が入る前から使っていた人の分：更新後に初めて開いたとき、残したものを1回だけ送る
+function backfill(tries) { try { if (!sendOn() || localStorage.getItem('kotoba-backfill1')) return;
+  if (CC === null && tries < 10) { setTimeout(() => backfill(tries + 1), 3000); return; }   // 保存場所の読み込みを待つ
+  localStorage.setItem('kotoba-backfill1', String(Date.now())); queueSaved(false, false); } catch (e) {} }
+setTimeout(() => backfill(0), 8000);
 
 
 /* ---------------- これまでの採集：スタンプ帳・カレンダー・ずかん ----------------
