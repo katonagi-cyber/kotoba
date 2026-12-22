@@ -3515,6 +3515,11 @@ $('hPick').onclick = e => HWIP ? startAsk(startNewGo) : loupeGo(e, _startPlain);
 { const _h = hContUI; hContUI = async function () { await _h(); homeStartUI(); }; }
 
 /* B：前に拾ったことばを、いまのカードに入れる */
+// 入れたことばは、元のつくりかけからは外す（ことば帳で2回出ないように）。写真は元のつくりかけに残す
+async function pastDrop(x) { try { const r = await wGet(x.r.id); if (!r) return; const L = JSON.stringify(x.d.lasso);
+  const j = (r.items || []).findIndex(d => d.ph === x.d.ph && JSON.stringify(d.lasso) === L); if (j < 0) return;
+  r.items.splice(j, 1); const C = r.card || {}; if (C.stamps) C.stamps = C.stamps.filter(q => q.i !== j).map(q => Object.assign({}, q, {i: q.i > j ? q.i - 1 : q.i})); C.index = null;
+  await wPut(r); } catch (e) {} }
 async function pastList() {
   let all = []; try { all = await wAll(); } catch (e) {}
   const have = new Set(items.map(it => it.from).filter(Boolean)), G = [];
@@ -3537,7 +3542,7 @@ async function pastOpen() {
   $('pastSheet').hidden = false;
 }
 function pastAdd(x) { return new Promise(res => {
-  const fin = it => { it.from = x.key; items.push(it); buildItem(it); sel = items.length - 1; refresh(); sheet(); wTouched = true; wQueue(true); toast(`「${x.word || 'ことば'}」を入れました`); res(); };
+  const fin = it => { it.from = x.key; if (!x.thumb) pastDrop(x); items.push(it); buildItem(it); sel = items.length - 1; refresh(); sheet(); wTouched = true; wQueue(true); toast(`「${x.word || 'ことば'}」を入れました`); res(); };
   if (!x.thumb) {   // つくりかけ：元の写真と囲みから、そのまま作り直す（きれいなまま）
     const d = x.d, P = x.r.photos[d.ph]; const n0 = photos.length;
     addPhoto(URL.createObjectURL(P.blob), P.name || '写真', async idx => { const Q = photos[idx]; Q._blob = P.blob; Q._bSrc = Q.img;
