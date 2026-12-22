@@ -3494,7 +3494,7 @@ let HWIP = null;
 const _startPlain = () => goTo(livePh() ? 2 : 1);
 async function homeStartUI() {
   const r = await wipLatest(); HWIP = r; $('startNew').hidden = true;
-  document.querySelectorAll('.hwipv').forEach(e => e.remove()); if (!r) return;
+  document.querySelectorAll('.hwipv').forEach(e => e.remove()); if (!r || !HV) return;   // 上の帯は出さない（はじめるの確認だけ）。?hv=1/2 で前の案
   const [y, m, d] = (r.date || ymd(r.id)).split('-').map(Number), day = r.date === dayKey() ? '今日' : `${m}月${d}日`;
   const v = HV === 2 ? 2 : 1, b = document.createElement('button'); b.className = 'hwipv v' + v;
   if (v === 1) { const wb = document.createElement('span'); wb.className = 'wb'; (r.items || []).slice(0, 3).forEach(x => { if (x.img) { const im = new Image(); im.src = x.img; wb.append(im); } });
@@ -3503,7 +3503,7 @@ async function homeStartUI() {
   else { b.innerHTML = `<i></i><span>${day}のつくりかけがあります</span><span class="go">つづきから ›</span>`; document.querySelector('#s0 .hero .kicker').before(b); }
   b.onclick = e => loupeGo(e, () => wipOpen(r), 'つづきから、はじめます');
 }
-const HV = +(new URLSearchParams(location.search).get('hv') || 2);
+const HV = +(new URLSearchParams(location.search).get('hv') || 0);
 function startAsk(fnNew) { if (!HWIP) { fnNew(); return; } const m = $('startAsk'); m.hidden = false;
   $('saCont').onclick = () => { m.hidden = true; veilGo(() => wipOpen(HWIP), 'つづきから、はじめます'); };
   $('saNew').onclick = () => { m.hidden = true; fnNew(); }; $('saX').onclick = () => { m.hidden = true; }; }
