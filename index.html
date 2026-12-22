@@ -822,6 +822,8 @@ html.trying #s0{visibility:hidden}
 .hwipv.v2{margin:-4px 0 14px;padding:9px 14px;border-radius:999px;background:#fff;border:1px solid #e3ded4;font-size:13px}
 .hwipv.v2 i{width:8px;height:8px;border-radius:50%;background:var(--red);flex:0 0 auto}.hwipv.v2 span:first-of-type{flex:1}
 .askbox{text-align:center;display:flex;flex-direction:column;gap:8px}.askh{font-weight:700;font-size:16px;margin:4px 0 0}
+#startAsk .mbox{border:0;border-radius:22px;padding:22px 20px 14px;box-shadow:0 10px 36px rgba(40,34,26,.18);background:#fffdf8}
+#startAsk{background:rgba(40,34,26,.28)}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -3501,7 +3503,7 @@ async function homeStartUI() {
   else { b.innerHTML = `<i></i><span>${day}のつくりかけがあります</span><span class="go">つづきから ›</span>`; document.querySelector('#s0 .hero .kicker').before(b); }
   b.onclick = e => loupeGo(e, () => wipOpen(r), 'つづきから、はじめます');
 }
-const HV = +(new URLSearchParams(location.search).get('hv') || 1);
+const HV = +(new URLSearchParams(location.search).get('hv') || 2);
 function startAsk(fnNew) { if (!HWIP) { fnNew(); return; } const m = $('startAsk'); m.hidden = false;
   $('saCont').onclick = () => { m.hidden = true; veilGo(() => wipOpen(HWIP), 'つづきから、はじめます'); };
   $('saNew').onclick = () => { m.hidden = true; fnNew(); }; $('saX').onclick = () => { m.hidden = true; }; }
