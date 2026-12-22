@@ -804,6 +804,11 @@ html.trying #s0{visibility:hidden}
 #start.cont{flex-direction:column;gap:0;padding-top:9px;padding-bottom:9px}
 .startnew{display:block;margin:8px auto 0;font-size:13px;color:#4a463f;white-space:nowrap}
 .pastbtn{display:block;margin:8px 16px 18px;padding:9px 14px;border:1.5px dashed #b9b3a8;border-radius:999px;background:#fff;color:var(--ink);font-size:13.5px;width:calc(100% - 32px)}
+.ubtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;font:inherit;font-size:13px;font-weight:700;letter-spacing:.02em;white-space:nowrap;padding:0 14px;min-height:36px}
+.ubtn[hidden]{display:none}.ubtn b{font-size:17px;line-height:1}.ubtn:disabled{opacity:.3}
+body[data-s="3"] .next:not([hidden]){display:flex;gap:10px;justify-content:center}body[data-s="3"].sheeton .next{display:none!important}
+body[data-s="3"] .next .cta{flex:1;width:auto;margin:0}.next .ubtn{flex:none}
+#toolSheet #undoSheet{margin-left:auto;margin-right:12px}
 .pastbtn span{color:#8a847a;font-size:12px}
 .pastbox{max-width:min(94vw,440px);width:94vw;max-height:80vh;overflow:auto;text-align:left}
 .pasth{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
@@ -1011,7 +1016,7 @@ html.trying #s0{visibility:hidden}
     </div>
     <div class="side bsheet" id="toolSheet" hidden>
       <div class="grab" aria-hidden="true"><i></i></div>
-      <div class="bshead"><span id="toolTitle"></span><button class="lk" id="toolClose">とじる</button></div>
+      <div class="bshead"><span id="toolTitle"></span><button class="ubtn" id="undoSheet" disabled><b>↶</b>ひとつ戻す</button><button class="lk" id="toolClose">とじる</button></div>
       <div class="stepbox" id="tShape" hidden><h3>カードの形と切り取り線</h3>
         <div class="bgm" id="cutShape"></div>
         <div class="row" id="cutMrow"><span>ふちの余白</span><input type="range" id="cutM" min="3" max="20" step="1" value="6" aria-label="ハガキのふちからカードまでの余白"><span id="cutMv">6mm</span></div>
@@ -1078,7 +1083,7 @@ html.trying #s0{visibility:hidden}
   </div>
 </section>
 
-<footer class="next" id="nextBar" hidden><button class="cta" id="nextBtn">次へ</button></footer>
+<footer class="next" id="nextBar" hidden><button class="ubtn" id="undoBar" aria-label="ひとつ戻す" disabled hidden><b>↶</b>ひとつ戻す</button><button class="cta" id="nextBtn">次へ</button></footer>
 
 <script>
 {
@@ -2084,8 +2089,13 @@ card.addEventListener('pointermove', e => {
   }
   qdraw();
 });
-const cEnd = () => { drag = null; qdraw(); };
+// タップしただけで何も変わっていないときは、履歴に残さない（「ひとつ戻す」が空振りしないように）
+const cEnd = () => { const h = hist[hist.length - 1];
+  if (drag && h && h.stamps.length === stamps.length && h.stamps.every((a, i) => { const b = stamps[i]; return a.it === b.it && a.x === b.x && a.y === b.y && a.s === b.s && a.r === b.r; })) hist.pop();
+  drag = null; qdraw(); };
 card.addEventListener('pointerup', cEnd); card.addEventListener('pointercancel', cEnd);
+function undoUI() { const no = !hist.length; $('undoBar').hidden = scr !== 3; $('undoBar').disabled = no; $('undoSheet').disabled = no; }
+$('undoBar').onclick = $('undoSheet').onclick = () => $('undo').click();
 function bgSelUI() { if (!$('tBg').hidden) updateBg(); else { document.querySelectorAll('#bgMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === effMode())); } }
 function selUI() {
   try { bgSelUI(); } catch (e) {}
@@ -2293,6 +2303,7 @@ const unnamed = () => items.filter(it => !(it.word || '').trim()).length;
 const stepBy = d => ORDER[Math.min(ORDER.length - 1, Math.max(0, ORDER.indexOf(scr) + d))];
 const NEXT = {1: null, 2: ['名前をつける →', () => items.length > 0], 5: ['カードを組む →', () => items.length > 0 && !unnamed()], 3: ['できあがり →', () => stamps.length > 0]};
 function nextUI() {
+  undoUI();
   const n = NEXT[scr], bar = $('nextBar');
   if (scr === 1) { bar.hidden = !livePh(); $('nextBtn').textContent = '拾う →'; $('nextBtn').disabled = false; return; }
   bar.hidden = !n; if (!n) return;
@@ -2390,7 +2401,7 @@ const TOOLT = {tShape: '形と切り取り線', tBg: '背景の色', tPut: '文�
   $('cdate').addEventListener('change', () => { if (!$('cdate').value) $('cdate').value = today(); $('noDate').checked = false; drawCard(); });
   $('dToday').onclick = () => { $('cdate').value = today(); $('noDate').checked = false; drawCard(); };
   $('noDate').addEventListener('change', drawCard); }
-const _dc2 = drawCard; drawCard = function () { _dc2(); try { selBarUI(); } catch (e) {} const d = document.getElementById('bgDot'); if (d) d.style.background = hexc(bgRGB()); };
+const _dc2 = drawCard; drawCard = function () { _dc2(); try { selBarUI(); undoUI(); } catch (e) {} const d = document.getElementById('bgDot'); if (d) d.style.background = hexc(bgRGB()); };
 function openTool(t) {
   document.querySelectorAll('#tabs button').forEach(x => { x.setAttribute('aria-selected', x.dataset.t === t); $(x.dataset.t).hidden = x.dataset.t !== t; });
   $('toolSheet').hidden = !t; if (t) $('toolTitle').textContent = TOOLT[t];
@@ -3079,6 +3090,9 @@ function sbSeen() {
   try { localStorage.setItem('kotoba-sbseen', String(Date.now())); } catch (e) {}
   return SBSEEN0;
 }
+// タップして見たものは、その場で NEW を消す（前後ボタンで見たものも）
+const SBTAP = new Set();
+function sbUnnew(x) { SBTAP.add(x.key); document.querySelectorAll('.sboard .st.new').forEach(e => { if (e.dataset.k === x.key) e.classList.remove('new'); }); }
 function renderBoard() {
   const L = cpick(STAMPS); sbFilter = cFilter === 'fav' ? 'fav' : 'all';
   $('sbN').textContent = L.length;
@@ -3100,12 +3114,12 @@ function layBoard(B, L, i0) {
   const cw = W / cols, ch = (H - 24) / rows, seen = sbSeen();
   L.forEach((x, i) => {
     const c = i % cols, r = Math.floor(i / cols), h = ((i + i0) * 2654435761) >>> 0;
-    const el = document.createElement('button'); el.className = 'st' + (FAV.has(x.key) ? ' fv' : '') + ((x.t || x.at) > seen ? ' new' : '') + (x.un ? ' unst' : '') + (sbSel && sbSel.has(x.key) ? ' on' : '');
-    el.style.left = (cw * (c + .5) + ((h % 13) - 6) * cw / 60) + 'px'; el.style.top = (14 + ch * (r + .5) + (((h >> 5) % 11) - 5) * ch / 50) + 'px';
+    const el = document.createElement('button'); el.className = 'st' + (FAV.has(x.key) ? ' fv' : '') + ((x.t || x.at) > seen && !SBTAP.has(x.key) ? ' new' : '') + (x.un ? ' unst' : '') + (sbSel && sbSel.has(x.key) ? ' on' : '');
+    el.dataset.k = x.key; el.style.left = (cw * (c + .5) + ((h % 13) - 6) * cw / 60) + 'px'; el.style.top = (14 + ch * (r + .5) + (((h >> 5) % 11) - 5) * ch / 50) + 'px';
     el.style.setProperty('--r', (((h >> 9) % 21) - 10) + 'deg'); el.style.setProperty('--d', Math.min(.6, (i + i0) * 0.02) + 's'); if (sbPopped) el.style.animation = 'none';
     const im = document.createElement('img'); im.src = x.img; im.alt = x.word; im.style.maxWidth = Math.min(cw * 0.72, 140) + 'px'; im.style.maxHeight = Math.min(ch * 0.62, 100) + 'px';
     el.append(im); el.setAttribute('aria-label', x.word || 'ことば');
-    el.onclick = () => { if (sbSel) { sbSel.has(x.key) ? sbSel.delete(x.key) : sbSel.add(x.key); el.classList.toggle('on'); selCount(); } else openStamp(x); };
+    el.onclick = () => { sbUnnew(x); if (sbSel) { sbSel.has(x.key) ? sbSel.delete(x.key) : sbSel.add(x.key); el.classList.toggle('on'); selCount(); } else openStamp(x); };
     B.append(el);
   });
 }
@@ -3116,6 +3130,7 @@ $('sbCancel').onclick = () => { sbSel = null; renderBoard(); };
 $('sbFav').onclick = () => { if (!sbSel || !sbSel.size) return; const allFav = [...sbSel].every(k => FAV.has(k)); sbSel.forEach(k => allFav ? FAV.delete(k) : FAV.add(k)); favSave(); toast(allFav ? 'お気に入りから外しました' : `${sbSel.size}こをお気に入りに入れました`); sbSel = null; renderBoard(); };
 window.addEventListener('resize', () => { if (scr === 0 && cview === 'stamp') renderBoard(); });
 function openStamp(x) {
+  sbUnnew(x);
   const k = NAVL.indexOf(x); $('stPrev').disabled = k <= 0; $('stNext').disabled = k < 0 || k >= NAVL.length - 1; $('stPrev').hidden = $('stNext').hidden = k < 0 || NAVL.length < 2; $('stPos').textContent = k >= 0 && NAVL.length > 1 ? `${k + 1} / ${NAVL.length}` : '';
   $('stPrev').onclick = () => { if (k > 0) openStamp(NAVL[k - 1]); }; $('stNext').onclick = () => { if (k >= 0 && k < NAVL.length - 1) openStamp(NAVL[k + 1]); };
   $('stImg').src = x.img; $('stName').textContent = x.word || '（名前なし）';
