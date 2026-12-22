@@ -808,7 +808,6 @@ html.trying #s0{visibility:hidden}
 .ubtn[hidden]{display:none}.ubtn b{font-size:17px;line-height:1}.ubtn:disabled{opacity:.3}
 body[data-s="3"] .next:not([hidden]){display:flex;gap:10px;justify-content:center}body[data-s="3"].sheeton .next{display:none!important}
 body[data-s="3"] .next .cta{flex:1;width:auto;margin:0}.next .ubtn{flex:none}
-#toolSheet #undoSheet{margin-left:auto;margin-right:12px}
 .pastbtn span{color:#8a847a;font-size:12px}
 .pastbox{max-width:min(94vw,440px);width:94vw;max-height:80vh;overflow:auto;text-align:left}
 .pasth{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
@@ -1016,7 +1015,7 @@ body[data-s="3"] .next .cta{flex:1;width:auto;margin:0}.next .ubtn{flex:none}
     </div>
     <div class="side bsheet" id="toolSheet" hidden>
       <div class="grab" aria-hidden="true"><i></i></div>
-      <div class="bshead"><span id="toolTitle"></span><button class="ubtn" id="undoSheet" disabled><b>↶</b>ひとつ戻す</button><button class="lk" id="toolClose">とじる</button></div>
+      <div class="bshead"><span id="toolTitle"></span><button class="lk" id="toolClose">とじる</button></div>
       <div class="stepbox" id="tShape" hidden><h3>カードの形と切り取り線</h3>
         <div class="bgm" id="cutShape"></div>
         <div class="row" id="cutMrow"><span>ふちの余白</span><input type="range" id="cutM" min="3" max="20" step="1" value="6" aria-label="ハガキのふちからカードまでの余白"><span id="cutMv">6mm</span></div>
@@ -2094,8 +2093,8 @@ const cEnd = () => { const h = hist[hist.length - 1];
   if (drag && h && h.stamps.length === stamps.length && h.stamps.every((a, i) => { const b = stamps[i]; return a.it === b.it && a.x === b.x && a.y === b.y && a.s === b.s && a.r === b.r; })) hist.pop();
   drag = null; qdraw(); };
 card.addEventListener('pointerup', cEnd); card.addEventListener('pointercancel', cEnd);
-function undoUI() { const no = !hist.length; $('undoBar').hidden = scr !== 3; $('undoBar').disabled = no; $('undoSheet').disabled = no; }
-$('undoBar').onclick = $('undoSheet').onclick = () => $('undo').click();
+function undoUI() { const no = !hist.length; $('undoBar').hidden = scr !== 3; $('undoBar').disabled = no; }
+$('undoBar').onclick = () => $('undo').click();
 function bgSelUI() { if (!$('tBg').hidden) updateBg(); else { document.querySelectorAll('#bgMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === effMode())); } }
 function selUI() {
   try { bgSelUI(); } catch (e) {}
