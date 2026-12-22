@@ -813,6 +813,15 @@ html.trying #s0{visibility:hidden}
 .pastrow img{height:48px;max-width:120px;object-fit:contain}
 .pastrow small{font-size:11px;color:#4a463f;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pastrow button.added{opacity:.35;pointer-events:none}
+
+.hwipv{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:var(--ink)}
+.hwipv.v1{margin:4px 0 10px;padding:10px 12px;border:1.5px solid #d8d2c6;border-radius:16px;background:#fff}
+.hwipv.v1 .wb{display:flex;gap:4px;flex:0 0 auto}.hwipv.v1 .wb img{height:30px;max-width:54px;object-fit:contain}
+.hwipv .tx{display:flex;flex-direction:column;flex:1;min-width:0}.hwipv .tx b{font-size:14px}.hwipv .tx small{font-size:11.5px;color:#6b665d}
+.hwipv .go{flex:0 0 auto;font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
+.hwipv.v2{margin:-4px 0 14px;padding:9px 14px;border-radius:999px;background:#fff;border:1px solid #e3ded4;font-size:13px}
+.hwipv.v2 i{width:8px;height:8px;border-radius:50%;background:var(--red);flex:0 0 auto}.hwipv.v2 span:first-of-type{flex:1}
+.askbox{text-align:center;display:flex;flex-direction:column;gap:8px}.askh{font-weight:700;font-size:16px;margin:4px 0 0}
 </style>
 <meta property="og:title" content="ことばを拾う">
 <meta property="og:description" content="街角の、小さな採集帖。看板や値札のなかの気になったことばを、指でぐるっと囲んで拾い、一枚のカードにして持ち帰ります。">
@@ -977,6 +986,9 @@ html.trying #s0{visibility:hidden}
   <div class="pasth"><b>前に拾ったことば</b><button class="b" id="pastClose">とじる</button></div>
   <p class="sub">ほかのつくりかけや、残したハガキで使っていないことばです。タップすると、このカードのスタンプの列に入ります。</p>
   <div id="pastList"></div></div></div>
+<div class="modal" id="startAsk" hidden><div class="mbox askbox">
+  <p class="askh">つくりかけのハガキがあります</p><p class="sub">前に拾ったことばに、足していきますか？</p>
+  <button class="cta" id="saCont">つづきから</button><button class="b" id="saNew">新しいハガキをはじめる</button><button class="lk" id="saX">やめる</button></div></div>
 <!-- ③ 組む -->
 <section class="scr" id="s3" hidden>
   <div class="pickhead"><h2 class="ttl"><span class="sn">3 組む</span>カードを組む</h2></div>
@@ -3479,20 +3491,25 @@ function itemRevert(it) {
 let HWIP = null;
 const _startPlain = () => goTo(livePh() ? 2 : 1);
 async function homeStartUI() {
-  const r = await wipLatest(); HWIP = r; const b = $('start');
-  const ic = b.querySelector('svg').outerHTML;
-  if (r) { const [y, m, d] = (r.date || ymd(r.id)).split('-').map(Number);
-    b.classList.add('cont'); b.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px">${ic}つづきから</span><span class="cta-sub">${r.date === dayKey() ? '今日' : `${m}月${d}日`}のつくりかけ</span>`; }
-  else { b.classList.remove('cont'); b.innerHTML = ic + 'はじめる'; }
-  $('startNew').hidden = !r;
+  const r = await wipLatest(); HWIP = r; $('startNew').hidden = true;
+  document.querySelectorAll('.hwipv').forEach(e => e.remove()); if (!r) return;
+  const [y, m, d] = (r.date || ymd(r.id)).split('-').map(Number), day = r.date === dayKey() ? '今日' : `${m}月${d}日`;
+  const v = HV === 2 ? 2 : 1, b = document.createElement('button'); b.className = 'hwipv v' + v;
+  if (v === 1) { const wb = document.createElement('span'); wb.className = 'wb'; (r.items || []).slice(0, 3).forEach(x => { if (x.img) { const im = new Image(); im.src = x.img; wb.append(im); } });
+    b.innerHTML = `<span class="tx"><b>${day}のつくりかけ</b><small>ことば${(r.items || []).length}こ</small></span>`; b.prepend(wb); b.insertAdjacentHTML('beforeend', '<span class="go">つづきから ›</span>');
+    $('start').before(b); }
+  else { b.innerHTML = `<i></i><span>${day}のつくりかけがあります</span><span class="go">つづきから ›</span>`; document.querySelector('#s0 .hero .kicker').before(b); }
+  b.onclick = e => loupeGo(e, () => wipOpen(r), 'つづきから、はじめます');
 }
-const startGo = () => HWIP ? wipOpen(HWIP) : _startPlain();
-$('start').onclick = () => veilGo(startGo);
-$('hPick').onclick = e => loupeGo(e, startGo);
-$('startNew').onclick = () => veilGo(() => {
+const HV = +(new URLSearchParams(location.search).get('hv') || 1);
+function startAsk(fnNew) { if (!HWIP) { fnNew(); return; } const m = $('startAsk'); m.hidden = false;
+  $('saCont').onclick = () => { m.hidden = true; veilGo(() => wipOpen(HWIP), 'つづきから、はじめます'); };
+  $('saNew').onclick = () => { m.hidden = true; fnNew(); }; $('saX').onclick = () => { m.hidden = true; }; }
+const startNewGo = () => veilGo(() => {
   if (workId || livePh()) { try { sessionStorage.setItem('kotoba-new', '1'); } catch (e) {} wNow(); setTimeout(() => location.reload(), 300); return; }
-  goTo(1);
-}, 'あたらしく、拾いにいきます');
+  goTo(1); }, 'あたらしく、拾いにいきます');
+$('start').onclick = () => HWIP ? startAsk(startNewGo) : veilGo(_startPlain);
+$('hPick').onclick = e => HWIP ? startAsk(startNewGo) : loupeGo(e, _startPlain);
 { const _h = hContUI; hContUI = async function () { await _h(); homeStartUI(); }; }
 
 /* B：前に拾ったことばを、いまのカードに入れる */
