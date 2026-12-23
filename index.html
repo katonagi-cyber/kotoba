@@ -2157,7 +2157,7 @@ function shrink(cv, max, type) {
 function current(img = true) {
   if (img) items.forEach(it => { if (it.stampVer !== it.ver) { it.stamp = srcOf(it); it.stampVer = it.ver; it.tints = {}; it.segs = null; } });
   return {title: $('ctitle').value.trim(), at: Date.now(), date: $('noDate').checked ? '' : ($('cdate').value || ''),
-    words: items.map(it => ({word: it.word || '', place: it.place || '', photo: photos[it.ph].name, used: stamps.some(st => st.it === it), img: img ? shrink(it.stamp, 360) : ''}))};
+    words: items.map(it => ({word: it.word || '', place: it.place || '', photo: photos[it.ph].name, used: stamps.some(st => st.it === it), from: it.from, img: img ? shrink(it.stamp, 360) : ''}))};
 }
 function liveText() { $('ctext').value = items.length ? asText(current(false)) : ''; }
 
@@ -2750,7 +2750,7 @@ async function wSnapshot() {
     ph.push({name: P.name, blob: P._blob});
   }
   return {id: workId, date: dayKey(new Date(workId)), updated: Date.now(), scr, done: savedAt != null, title: $('ctitle').value.trim(), photos: ph,
-    items: items.map(it => ({ph: it.ph, lasso: it.lasso, angle: it.angle, k: it.k, dropCut: it.dropCut, word: it.word || '', place: it.place || '', er: it.er, erase: eraseURL(it), img: wThumb(it)})),
+    items: items.map(it => ({ph: it.ph, lasso: it.lasso, angle: it.angle, k: it.k, dropCut: it.dropCut, word: it.word || '', place: it.place || '', er: it.er, from: it.from, erase: eraseURL(it), img: wThumb(it)})),
     card: {land: $('land').checked, cutShape, cutM, cutPrint: $('cutPrint').checked, bgMode, bgSeed, bgSoft, bgIdx, cardMode: cardMode.slice(), cardIdx: cardIdx.slice(), cardCol: cardCol.slice(), cardSel: cardSel.slice(), cardTone: cardTone.slice(), cardSeed: cardSeed.slice(), bgColG, bgSelG, bgToneG, pattern,
       stamps: stamps.map(st => ({i: items.indexOf(st.it), x: st.x, y: st.y, s: st.s, r: st.r, ink: st.ink, op: st.op})), date: $('cdate').value, noDate: $('noDate').checked, index: index ? {si: stamps.indexOf(index.st), seg: index.seg} : null}};
 }
@@ -2818,7 +2818,7 @@ async function wRestore(rec) {
   const live = [];
   for (const d of rec.items || []) {
     if (!photos[d.ph] || !photos[d.ph].img) { live.push(null); continue; }
-    const it = {ph: d.ph, lasso: d.lasso, angle: d.angle, k: d.k, dropCut: d.dropCut, word: d.word, place: d.place, er: d.er || ER};
+    const it = {ph: d.ph, lasso: d.lasso, angle: d.angle, k: d.k, dropCut: d.dropCut, word: d.word, place: d.place, er: d.er || ER, from: d.from};
     extract(it); surroundings(it);
     if (d.erase) { const im = await loadImg(d.erase); if (im && im.width === it.crop.W && im.height === it.crop.H) {
       const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
@@ -3056,14 +3056,42 @@ function cardDay(c) {
   if (c.date && /^\d{4}-\d{2}-\d{2}$/.test(c.date)) { const [y, m, d] = c.date.split('-').map(Number); return new Date(y, m - 1, d, 12).getTime(); }
   const t = c.at || c.id || 0; if (!t) return t; const d = new Date(t); return d.getHours() < 4 ? t - 5 * 3600 * 1000 : t;
 }
+/* 残したハガキで使わなかったことばを、あとで別のハガキに入れたとき、元のほうは「使っていない」に出さない。
+   入れた先が from を覚えている。from がない前の版の記録は、同じ名前（名前を変えていたら、ほぼ同じ絵）で、あとから拾ったことになっているものを探す。
+   元の記録は消さない。入れた先を消せば、元のことばがまた出る */
+const SIGC = new Map();
+function clipSig(src) {
+  if (!SIGC.has(src)) SIGC.set(src, loadImg(src).then(im => { if (!im || !im.width) return null;
+    const k = Math.min(1, 240 / Math.max(im.width, im.height)), W = Math.max(1, Math.round(im.width * k)), H = Math.max(1, Math.round(im.height * k));
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', {willReadFrequently: true}); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.min(d[i], d[i + 1], d[i + 2]) < 225) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    if (x1 < x0) return null; const w = x1 - x0 + 1, h = y1 - y0 + 1, N = 20, q = document.createElement('canvas'); q.width = q.height = N;
+    const u = q.getContext('2d'); u.imageSmoothingQuality = 'high'; u.fillStyle = '#fff'; u.fillRect(0, 0, N, N); u.drawImage(c, x0, y0, w, h, 0, 0, N, N);
+    const e = u.getImageData(0, 0, N, N).data, v = []; for (let i = 0; i < N * N; i++) v.push(e[i * 4], e[i * 4 + 1], e[i * 4 + 2]);
+    const m = v.reduce((a, b) => a + b, 0) / v.length, z = v.map(a => a - m), n = Math.hypot(...z) || 1; return {r: w / h, v: z.map(a => a / n)}; }).catch(() => null));
+  return SIGC.get(src);
+}
+async function clipSame(a, b) { const [p, q] = await Promise.all([clipSig(a), clipSig(b)]); if (!p || !q || Math.abs(Math.log(p.r / q.r)) > 0.2) return 0; return p.v.reduce((s, x, i) => s + x * q.v[i], 0); }
+async function movedKeys(wl) {
+  const C = loadC(), out = new Set(items.map(it => it.from).filter(Boolean)), E = [];
+  C.forEach(c => (c.words || []).forEach(w => { if (w.from) out.add(w.from); if (w.img) E.push({cid: c.id || c.at, t: c.at || c.id || 0, word: w.word || '', img: w.img, from: w.from}); }));
+  wl.filter(r => !r.done).forEach(r => (r.items || []).forEach(d => { if (d.from) out.add(d.from); if (d.img) E.push({cid: 'w' + r.id, t: r.updated || r.id, word: d.word || '', img: d.img, from: d.from}); }));
+  for (const c of C) for (const [i, w] of (c.words || []).entries()) {
+    const id = c.id || c.at, key = `c${id}:${i}`; if (w.used !== false || !w.img || out.has(key)) continue;
+    for (const e of E) if (!e.from && e.cid !== id && e.t > (c.at || c.id || 0) && await clipSame(w.img, e.img) > (e.word === (w.word || '') ? 0.85 : 0.95)) { out.add(key); break; }
+  }
+  return out;
+}
 async function gatherStamps() {
   const out = [], C = loadC();
   C.forEach(c => (c.words || []).forEach((w, i) => out.push({key: `c${c.id || c.at}:${i}`, img: w.img || textStamp(w.word), noimg: !w.img, un: w.used === false, word: w.word || '', place: w.place || '', at: cardDay(c), t: c.at || c.id || 0, title: c.title || '', card: c.card || '', cid: c.id })));
   let wl = []; try { wl = await wAll(); } catch (e) {}
   // 残したはずなのに「これまでの採集」に入っていない作品も、つくりかけの記録から拾い直す
   const covered = r => C.some(c => { const t = c.at || c.id || 0; return t >= r.id - 1000 && t <= (r.updated || r.id) + 120000; });
-  wl.filter(r => !r.done || !covered(r)).forEach(r => (r.items || []).forEach((d, i) => { if (d.img || d.word) out.push({key: `w${r.id}:${i}`, img: d.img || textStamp(d.word), noimg: !d.img, un: true, word: d.word || '', place: d.place || '', at: r.id, title: r.title || '', card: '', wip: !r.done}); }));
-  out.sort((a, b) => b.at - a.at); STAMPS = out; return out;
+  wl.filter(r => !r.done || !covered(r)).forEach(r => (r.items || []).forEach((d, i) => { if ((d.img || d.word) && !(r.done && d.from)) out.push({key: `w${r.id}:${i}`, img: d.img || textStamp(d.word), noimg: !d.img, un: r.done || !((r.card || {}).stamps || []).some(q => q.i === i), word: d.word || '', place: d.place || '', at: r.id, title: r.title || '', card: '', wip: !r.done}); }));
+  const mv = await movedKeys(wl), L = out.filter(x => !(x.un && mv.has(x.key)));
+  L.sort((a, b) => b.at - a.at); STAMPS = L; return L;
 }
 // カレンダーはいつも上。下の3つ（ハガキ・スタンプ帳・ずかん）は、カレンダーで見ている月・ぜんぶ・お気に入りでしぼる
 const inMonth = t => { if (!calM) return true; const d = new Date(t); return d.getFullYear() === calM[0] && d.getMonth() === calM[1]; };
@@ -3207,6 +3235,7 @@ function renderCal() {
       const ws2 = document.createElement('div'); ws2.className = 'dws'; ws.forEach(x => ws2.append(wtile(x, false, L))); r.append(ws2); g.append(r); box.append(g);
     };
     cards.forEach(c => grp(`「${c.title || '題なし'}」`, `${L.filter(x => x.cid === c.cid && !x.un).length}こ`, L.filter(x => x.cid === c.cid && !x.un), c));
+    grp('つくりかけのハガキに置いたことば', '', L.filter(x => !x.un && !x.card));
     grp('使っていないことば', 'まだハガキに入れていないもの', L.filter(x => x.un), null, 'unused');
   }
 }
@@ -3540,11 +3569,11 @@ async function pastDrop(x) { try { const r = await wGet(x.r.id); if (!r) return;
   await wPut(r); } catch (e) {} }
 async function pastList() {
   let all = []; try { all = await wAll(); } catch (e) {}
-  const have = new Set(items.map(it => it.from).filter(Boolean)), G = [];
+  const have = new Set(items.map(it => it.from).filter(Boolean)), mv = await movedKeys(all.filter(r => r.id !== workId)), G = [];
   all.filter(r => r.id !== workId && !r.done).forEach(r => {
     const L = (r.items || []).map((d, i) => ({key: `w${r.id}:${i}`, d, r, img: d.img, word: d.word || ''})).filter(x => x.img && r.photos && r.photos[x.d.ph] && r.photos[x.d.ph].blob);
     if (L.length) { const [y, m, d] = (r.date || ymd(r.id)).split('-').map(Number); G.push({h: `${m}月${d}日のつくりかけ`, L}); } });
-  const C = loadC(); C.forEach(c => { const L = (c.words || []).map((w, i) => ({key: `c${c.id || c.at}:${i}`, img: w.img, word: w.word || '', thumb: true})).filter((x, i) => x.img && c.words[i].used === false);
+  const C = loadC(); C.forEach(c => { const L = (c.words || []).map((w, i) => ({key: `c${c.id || c.at}:${i}`, img: w.img, word: w.word || '', thumb: true})).filter((x, i) => x.img && c.words[i].used === false && (have.has(x.key) || !mv.has(x.key)));
     if (L.length) G.push({h: `残したハガキ「${c.title || '題なし'}」で使っていないことば`, L}); });
   G.forEach(g => g.L.forEach(x => x.added = have.has(x.key)));
   return G;
@@ -3560,7 +3589,7 @@ async function pastOpen() {
   $('pastSheet').hidden = false;
 }
 function pastAdd(x) { return new Promise(res => {
-  const fin = it => { it.from = x.key; if (!x.thumb) pastDrop(x); items.push(it); buildItem(it); sel = items.length - 1; refresh(); sheet(); wTouched = true; wQueue(true); toast(`「${x.word || 'ことば'}」を入れました`); res(); };
+  const fin = async it => { if (x.thumb) it.from = x.key; else await pastDrop(x); items.push(it); buildItem(it); sel = items.length - 1; refresh(); sheet(); wTouched = true; wQueue(true); toast(`「${x.word || 'ことば'}」を入れました`); res(); };
   if (!x.thumb) {   // つくりかけ：元の写真と囲みから、そのまま作り直す（きれいなまま）
     const d = x.d, P = x.r.photos[d.ph]; const n0 = photos.length;
     addPhoto(URL.createObjectURL(P.blob), P.name || '写真', async idx => { const Q = photos[idx]; Q._blob = P.blob; Q._bSrc = Q.img;
