@@ -3193,12 +3193,14 @@ $('repickCancel').onclick = () => repickEnd();
 $('stClose').onclick = () => { $('stModal').hidden = true; cviewUI(); };
 $('stModal').addEventListener('click', e => { if (e.target === $('stModal')) $('stClose').click(); });
 // ずかん・ハガキの拡大：左右にスライドしても次へ
-function swipeNav(el, prev, next) { let x0 = null, y0 = 0;
-  el.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive: true});
-  el.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+// 画面を拡大しているあいだは、横に動かしても切り替えない（見る場所を動かしているだけなので）。area があれば、そこから始めたときだけ
+const zoomed = () => !!window.visualViewport && visualViewport.scale > 1.05;
+function swipeNav(el, prev, next, area) { let x0 = null, y0 = 0;
+  el.addEventListener('touchstart', e => { if (e.touches.length !== 1 || zoomed() || (area && !e.target.closest(area))) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive: true});
+  el.addEventListener('touchend', e => { if (x0 == null) return; if (zoomed()) { x0 = null; return; } const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { const b = dx < 0 ? next() : prev(); if (b && !b.disabled && !b.hidden) b.click(); } }, {passive: true}); }
 swipeNav($('stModal'), () => $('stPrev'), () => $('stNext'));
-swipeNav($('svModal'), () => $('svBox').querySelector('.navar'), () => $('svBox').querySelectorAll('.navar')[1]);
+swipeNav($('svModal'), () => $('svBox').querySelector('.navar'), () => $('svBox').querySelectorAll('.navar')[1], '.navw');
 function wtile(x, showDate, list) {
   const b = document.createElement('button'); b.className = 'wt' + (FAV.has(x.key) ? ' fv' : '') + (x.un ? ' un' : '');
   const im = document.createElement('img'); im.src = x.img; im.alt = ''; const nm = document.createElement('b'); nm.textContent = x.word || '（名前なし）';
