@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>ことばの日めくり</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 「ことばを拾う」のカレンダー版。index.html とは別のページ。
+     拾ったことば（IndexedDB kotoba-work）は読むだけで、書きこまない。ここで作った分は kotoba-calendar に置く。操作の記録も送らない。 -->
+<style>
+:root{--ink:#1d1d1d;--sub:#77736d;--red:#EA4B2A;--hair:#e4e1dc;--paper:#f1efeb}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;color:var(--ink);background:#fff;letter-spacing:.02em;-webkit-tap-highlight-color:transparent}
+main{max-width:620px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;letter-spacing:.08em;margin:0 0 4px}h2{font-size:17px;letter-spacing:.08em;margin:40px 0 4px}
+p{margin:0 0 12px}.sub{font-size:13px;color:var(--sub)}
+button,label.b{font:inherit;color:inherit;cursor:pointer}
+.b{display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--ink);border-radius:999px;min-height:44px;padding:0 16px;font-size:13px;font-weight:500}
+.b:disabled{opacity:.35}
+.cta{display:block;width:100%;min-height:54px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-size:15px;font-weight:700;letter-spacing:.12em}
+.cta:disabled{background:#cfccc6}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.fmt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.fmt button{background:#fff;border:1px solid var(--hair);border-radius:10px;padding:12px 6px 10px;font-size:13px;font-weight:700;line-height:1.5}
+.fmt button[aria-pressed=true]{border:2px solid var(--ink);padding:11px 5px 9px}
+.fmt svg{display:block;height:44px;margin:0 auto 6px}.fmt small{display:block;font-weight:400;font-size:11px;color:var(--sub)}
+input[type=date],input[type=text]{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--hair);border-radius:8px;padding:0 12px;background:#fff;color:inherit;min-width:0}
+input[type=text]{flex:1}
+.tray{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;min-height:92px}
+.tray button{flex:none;width:92px;height:84px;background:var(--paper);border:0;border-radius:8px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.tray img{max-width:80px;max-height:50px;min-height:0;object-fit:contain;flex:1}.tray span{font-size:11px;line-height:1.2;max-width:80px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tray button.used{opacity:.45}
+.empty{font-size:13px;color:var(--sub);align-self:center}
+.days{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px}
+.days button{flex:none;width:84px;border:1px solid var(--hair);border-radius:6px;background:#fff;padding:3px;font-size:11px;line-height:1.5}
+.days button[aria-pressed=true]{outline:2px solid var(--ink)}
+.days canvas{display:block;width:100%}
+#pg{display:block;width:100%;border:1px solid var(--hair);touch-action:none;border-radius:2px}
+.chip{width:36px;height:36px;border-radius:50%;border:1px solid #bbb;padding:0}.chip[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--ink);height:32px}
+#sheet{display:block;width:100%;border:1px solid var(--hair);margin:8px 0 12px}
+ol{padding-left:1.5em;margin:0 0 16px;font-size:14px}
+#cut{position:fixed;inset:0;background:#fff;z-index:9;display:flex;flex-direction:column}
+#cut .bar{display:flex;gap:8px;align-items:center;padding:8px 12px;justify-content:space-between}
+#cwrap{flex:1;min-height:0;overflow:hidden;background:#222;position:relative}
+#cph{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#cres{padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+#cres img{display:block;height:88px;max-width:100%;object-fit:contain;margin:0 auto 8px;background:var(--paper)}
+.seg{display:flex;border:1px solid var(--ink);border-radius:999px;overflow:hidden}.seg button{flex:1;border:0;background:#fff;min-height:44px;font-size:13px;padding:0 14px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+#msg{min-height:1.6em;color:var(--red);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>ことばの日めくり</h1>
+<p class="sub">拾ったことばと写真を、日付のとなりに置いていく。A4の紙1枚でできるカレンダーです。</p>
+
+<h2>かたち</h2>
+<div class="fmt" id="fmt">
+<button data-f="fold"><svg viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 8h36l6 30H18z"/><path d="M12 8L6 38h12"/></svg>折って立てる<small>表紙＋7日</small></button>
+<button data-f="cards"><svg viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 12h36v26H10z"/><path d="M14 12V8h36v26h-4"/><path d="M22 8v8M34 8v8" stroke-width="3"/></svg>切って束ねる<small>8枚の日めくり</small></button>
+<button data-f="month"><svg viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 5h48v34H6zM6 13h48M18 13v26M30 13v26M42 13v26M6 26h48"/></svg>ひと月<small>1枚に並べる</small></button>
+</div>
+<div class="row"><label for="start" id="startL">はじまりの日</label><input type="date" id="start"></div>
+
+<h2>ことばを集める</h2>
+<p class="sub" id="srcNote">タップすると、下で選んでいる日に置かれます。</p>
+<div class="tray" id="tray"></div>
+<div class="row"><label class="b">写真から切り取る<input type="file" id="file" accept="image/*" hidden></label><button class="b" id="auto">ひとまず順番に並べる</button></div>
+
+<h2>日付に置く</h2>
+<div class="days" id="days"></div>
+<div class="row" id="ttlRow" hidden><label for="ttl">題</label><input type="text" id="ttl" maxlength="24"></div>
+<canvas id="pg" width="1050" height="742" aria-label="選んでいる日の紙面。ことばを指で動かせます"></canvas>
+<div id="selTools"><div class="row"><span>大きさ</span><input type="range" id="sz" min="5" max="250" aria-label="大きさ"></div>
+<div class="row"><span>かたむき</span><input type="range" id="rot" min="-180" max="180" aria-label="かたむき"></div>
+<div class="row"><button class="b" id="front">手前へ</button><button class="b" id="del">この日から外す</button></div></div>
+<p class="sub" id="selNote">紙面のことばにふれると、大きさとかたむきを変えられます。</p>
+<div class="row" id="cols" aria-label="紙の色"></div>
+<div class="row"><label><input type="checkbox" id="names" checked> つけた名前も小さく入れる</label></div>
+
+<h2>印刷する</h2>
+<canvas id="sheet" width="1188" height="840" aria-label="印刷される1枚"></canvas>
+<ol id="how"></ol>
+<button class="cta" id="pdf">印刷用のPDFをつくる</button>
+<p id="msg" role="status"></p>
+</main>
+
+<div id="cut" hidden role="dialog" aria-label="写真から切り取る">
+<div class="bar"><button class="b" id="cclose">とじる</button><span class="sub">指でぐるっと囲む（2本指で拡大）</span></div>
+<div id="cwrap"><canvas id="cph"></canvas></div>
+<div id="cres" hidden><img id="cimg" alt="切り取ったもの">
+<div class="seg" id="cmode"><button data-m="word">文字だけ</button><button data-m="photo">写真ごと</button></div>
+<div class="row"><input type="text" id="cname" placeholder="名前をつける" aria-label="名前"><button class="b" id="cadd" style="background:#1d1d1d;color:#fff">この日に置く</button></div></div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id), z2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${z2(d.getMonth() + 1)}-${z2(d.getDate())}`;
+const day = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const plus = (s, n) => { const d = day(s); d.setDate(d.getDate() + n); return ymd(d); };
+const WD = '日月火水木金土', FONT = '"Zen Kaku Gothic New",system-ui,sans-serif';
+const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const HOL = {'2027-01-01':'元日','2027-01-11':'成人の日','2027-02-11':'建国記念の日','2027-02-23':'天皇誕生日','2027-03-21':'春分の日','2027-03-22':'休日','2027-04-29':'昭和の日','2027-05-03':'憲法記念日','2027-05-04':'みどりの日','2027-05-05':'こどもの日','2027-07-19':'海の日','2027-08-11':'山の日','2027-09-20':'敬老の日','2027-09-23':'秋分の日','2027-10-11':'スポーツの日','2027-11-03':'文化の日','2027-11-23':'勤労感謝の日'};
+const COLS = ['#F6F1E6','#FBE9E4','#E6EEDC','#DDE9F1','#E7E2F0','#F8EBCB','#EFEFEF','#FFFFFF'];
+/* 紙面：横105×縦74.2mm を 1050×742 で組む（10=1mm）。A4横を4列2段に割った1こま分を、横向きに使う */
+const PW = 1050, PH = 742, IN = 50;
+
+/* ---- 状態と保存（このページ専用の置き場所） ---- */
+let S = {fmt: 'fold', start: ymd(new Date()) < '2027-01-01' ? '2027-01-01' : ymd(new Date()), names: true, title: 'ことばの日めくり', pages: {}, own: []};
+let cur = 'cover', sel = -1, SRC = [];
+const imgs = new Map();
+const loadImg = u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
+const own = () => new Promise((res, rej) => { const r = indexedDB.open('kotoba-calendar', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(async () => { try { const d = await own(), t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(JSON.parse(JSON.stringify(S)), 'state'); t.oncomplete = () => d.close(); } catch (e) {} }, 400); }
+async function restore() { try { const d = await own(); const v = await new Promise(r => { const q = d.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); d.close(); if (v) S = Object.assign(S, v); } catch (e) {} }
+
+/* ---- 「ことばを拾う」で拾ったもの：読むだけ。まだ無ければ、作らずにやめる ---- */
+function readPicked() {
+  return new Promise(res => {
+    let r; try { r = indexedDB.open('kotoba-work'); } catch (e) { return res([]); }
+    r.onupgradeneeded = () => r.transaction.abort();
+    r.onerror = e => { e.preventDefault(); res([]); };
+    r.onsuccess = () => { const d = r.result, has = n => d.objectStoreNames.contains(n), names = ['coll', 'works'].filter(has);
+      if (!names.length) { d.close(); return res([]); }
+      const t = d.transaction(names, 'readonly'), out = []; let C = [], W = [];
+      if (has('coll')) t.objectStore('coll').get('all').onsuccess = e => { C = e.target.result || []; };
+      if (has('works')) t.objectStore('works').getAll().onsuccess = e => { W = e.target.result || []; };
+      t.oncomplete = () => { d.close();
+        (Array.isArray(C) ? C : []).forEach(c => (c.words || []).forEach((w, i) => { if (w.img && !w.from) out.push({id: `c${c.id || c.at}:${i}`, img: w.img, name: w.word || '', t: c.at || c.id || 0}); }));
+        W.filter(w => !w.done).forEach(w => (w.items || []).forEach((x, i) => { if (x.img && !x.from) out.push({id: `w${w.id}:${i}`, img: x.img, name: x.word || '', t: w.id || 0}); }));
+        res(out.sort((a, b) => b.t - a.t)); };
+      t.onerror = () => { d.close(); res([]); }; };
+  });
+}
+
+/* ---- 日付の並び ---- */
+function keys() {
+  if (S.fmt !== 'month') return ['cover', ...Array.from({length: 7}, (_, i) => plus(S.start, i))];
+  const d = day(S.start), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return Array.from({length: n}, (_, i) => ymd(new Date(d.getFullYear(), d.getMonth(), i + 1)));
+}
+function page(k) { return S.pages[k] || (S.pages[k] = {bg: k === 'cover' ? COLS[0] : COLS[(day(k).getDate()) % 7], st: []}); }
+const red = k => day(k).getDay() === 0 || HOL[k];
+
+/* ---- 1こまを描く ---- */
+function stamps(x, p, hi) {
+  p.st.forEach((s, i) => { const im = imgs.get(s.id); if (!im) return; const w = s.w, h = w * im.height / im.width;
+    x.save(); x.translate(s.x, s.y); x.rotate(s.r * Math.PI / 180); x.imageSmoothingQuality = 'high'; x.drawImage(im, -w / 2, -h / 2, w, h);
+    if (hi === i) { x.strokeStyle = '#EA4B2A'; x.lineWidth = 3; x.setLineDash([10, 8]); x.strokeRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12); } x.restore(); });
+}
+function fit(x, t, max) { while (t && x.measureText(t).width > max) t = t.slice(0, -2) + (t.length > 2 ? '…' : ''); return t; }
+function drawPage(x, k, hi = -1) {
+  const p = page(k); x.save(); x.fillStyle = '#fff'; x.fillRect(0, 0, PW, PH); x.fillStyle = p.bg; x.fillRect(IN, IN, PW - 2 * IN, PH - 2 * IN);
+  x.beginPath(); x.rect(IN, IN, PW - 2 * IN, PH - 2 * IN); x.clip(); x.textBaseline = 'alphabetic'; x.fillStyle = '#1d1d1d';
+  if (k === 'cover') {
+    x.font = `700 46px ${FONT}`; x.fillText(fit(x, S.title, 800), 90, 140);
+    x.font = `500 26px ${FONT}`; const a = day(S.start), b = day(plus(S.start, 6));
+    x.fillText(`${a.getFullYear()}.${a.getMonth() + 1}.${a.getDate()} – ${b.getFullYear() === a.getFullYear() ? '' : b.getFullYear() + '.'}${b.getMonth() + 1}.${b.getDate()}`, 90, 645);
+  } else {
+    const d = day(k), c = red(k) ? '#EA4B2A' : '#1d1d1d';
+    x.font = `500 26px ${FONT}`; x.fillText(`${d.getFullYear()}　${d.getMonth() + 1}月`, 90, 120);
+    x.fillStyle = c; x.font = `700 250px ${FONT}`; x.fillText(d.getDate(), 78, 385);
+    x.font = `700 38px ${FONT}`; x.fillText(`${WD[d.getDay()]}曜日`, 90, 460);
+    if (HOL[k]) { x.font = `500 24px ${FONT}`; x.fillText(HOL[k], 90, 500); }
+  }
+  stamps(x, p, hi);
+  if (S.names) { const n = p.st.map(s => (src(s.id) || {}).name).filter(Boolean).join('　'); x.fillStyle = '#1d1d1d'; x.font = `500 24px ${FONT}`; const max = k === 'cover' ? 420 : 860, t = fit(x, n, max); x.textAlign = 'right'; x.fillText(t, PW - 90, 652); }
+  x.restore();
+}
+const src = id => S.own.find(o => o.id === id) || SRC.find(o => o.id === id);
+
+/* ---- A4 1枚に割りつける ----
+   折り本（真ん中に切りこみ1本）の、とじ側を上にした形。とじ目は左から1/4と3/4の線なので、どのこまも頭をそこへ向ける。
+   表紙から手前に3回めくり、裏返すと残りの4日になる順番。 */
+const FOLD = {top: [2, 6, 1, 7], bot: [5, 3, 4, 0]};
+function drawSheet(cv, w) {
+  const h = Math.round(w * 210 / 297); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+  const u = w / 2970, K = keys(); x.scale(u, u);
+  if (S.fmt === 'month') { drawMonth(x, K); return; }
+  const cw = 742.5, ch = 1050;
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+    const n = S.fmt === 'fold' ? FOLD[r ? 'bot' : 'top'][c] : r * 4 + c, right = c % 2 === 0;   // 頭が右 / 左
+    x.save(); x.translate((c + .5) * cw, (r + .5) * ch); x.rotate((right ? 1 : -1) * Math.PI / 2); x.translate(-PW / 2, -PH / 2); drawPage(x, K[n]); x.restore();
+  }
+  x.strokeStyle = '#999'; x.lineWidth = 2;
+  const line = (a, b, c, d, dash) => { x.setLineDash(dash || []); x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
+  if (S.fmt === 'fold') {
+    line(cw, ch, cw * 3, ch, [14, 10]);
+    x.fillStyle = '#777'; x.font = `500 20px ${FONT}`; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillRect(cw * 2 - 95, ch - 16, 190, 32); x.fillStyle = '#777'; x.fillText('ここだけ切る', cw * 2, ch + 7);
+    x.strokeStyle = '#c4c0ba'; [1, 2, 3].forEach(i => { line(cw * i, 45, cw * i, 80); line(cw * i, 2020, cw * i, 2055); }); [[45, 80], [2890, 2925]].forEach(([a, b]) => line(a, ch, b, ch));
+  } else { x.strokeStyle = '#c4c0ba'; [1, 2, 3].forEach(i => line(cw * i, 45, cw * i, 2055, [14, 10])); line(45, ch, 2925, ch, [14, 10]); }
+}
+function drawMonth(x, K) {
+  const d0 = day(K[0]), M = 110, top = 420, gw = (2970 - 2 * M) / 7, lead = d0.getDay(), rows = Math.ceil((lead + K.length) / 7), gh = (2100 - top - 100) / rows;
+  x.fillStyle = '#1d1d1d'; x.textBaseline = 'alphabetic'; x.font = `700 250px ${FONT}`; const mw = x.measureText(d0.getMonth() + 1).width; x.fillText(d0.getMonth() + 1, M - 8, 300);
+  x.font = `500 44px ${FONT}`; x.fillText(`${d0.getFullYear()}　${MON[d0.getMonth()]}`, M + mw + 30, 300);
+  for (let i = 0; i < 7; i++) { x.fillStyle = i ? '#1d1d1d' : '#EA4B2A'; x.font = `500 34px ${FONT}`; x.fillText(WD[i], M + i * gw + 14, 395); }
+  K.forEach((k, i) => {
+    const c = (lead + i) % 7, r = (lead + i) / 7 | 0, X = M + c * gw, Y = top + r * gh, p = page(k);
+    x.fillStyle = p.st.length ? p.bg : '#fff'; x.fillRect(X + 5, Y + 5, gw - 10, gh - 10); x.strokeStyle = '#d5d1ca'; x.lineWidth = 2; x.strokeRect(X + 5, Y + 5, gw - 10, gh - 10);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    p.st.forEach(s => { const im = imgs.get(s.id); if (!im) return; const w = s.w / 2, h = w * im.height / im.width, a = s.r * Math.PI / 180, bw = Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)), bh = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)); x0 = Math.min(x0, s.x - bw); x1 = Math.max(x1, s.x + bw); y0 = Math.min(y0, s.y - bh); y1 = Math.max(y1, s.y + bh); });
+    if (x1 > x0) { const aw = gw - 50, ah = gh - 95, f = Math.min(aw / (x1 - x0), ah / (y1 - y0)); x.save(); x.beginPath(); x.rect(X + 5, Y + 5, gw - 10, gh - 10); x.clip(); x.translate(X + gw / 2, Y + 72 + ah / 2); x.scale(f, f); x.translate(-(x0 + x1) / 2, -(y0 + y1) / 2); stamps(x, p, -1); x.restore(); }
+    x.fillStyle = red(k) ? '#EA4B2A' : '#1d1d1d'; x.font = `700 46px ${FONT}`; x.fillText(day(k).getDate(), X + 22, Y + 58);
+    if (HOL[k]) { x.font = `500 22px ${FONT}`; x.fillText(HOL[k], X + 90, Y + 52); }
+  });
+}
+
+/* ---- 画面 ---- */
+const HOW = {
+  fold: ['A4・横・<b>100%（実際のサイズ）</b>・片面・カラーで印刷する', '紙を8こまに折って、しっかり折り目をつける', '真ん中の点線（2こま分）だけを切る', '印刷面を外にして横長に二つ折りにし、両端を押して、切り口をひし形に開く', 'そのまま十字にたたむと、とじ目が上の小さな冊子になる。表紙が前にくるように向きをそろえる', '三角に開いて立てて、1日1枚うしろへめくる。3日目のあとは、とじ直して裏返すと4日目から続く'],
+  cards: ['A4・横・片面・カラーで印刷する', '点線で8枚に切る', '表紙を上に重ねて、上をクリップでとめる。1日1枚めくる'],
+  month: ['A4・横・片面・カラーで印刷する', '空いている日は、あとから貼ったり書いたりする場所にする']};
+function dayRow() {
+  const K = keys(); if (!K.includes(cur)) { cur = K[0]; sel = -1; } const b = $('days'), sc = b.scrollLeft; b.textContent = '';
+  K.forEach(k => { const e = document.createElement('button'), c = document.createElement('canvas'); c.width = 210; c.height = 148; const x = c.getContext('2d'); x.scale(.2, .2); drawPage(x, k); e.append(c, k === 'cover' ? '表紙' : `${day(k).getMonth() + 1}/${day(k).getDate()} ${WD[day(k).getDay()]}`); e.setAttribute('aria-pressed', k === cur); e.onclick = () => { cur = k; sel = -1; all(); }; b.append(e); });
+  b.scrollLeft = sc;
+}
+function tray() {
+  const b = $('tray'); b.textContent = ''; const L = [...S.own.slice().reverse(), ...SRC], used = new Set(keys().flatMap(k => page(k).st.map(s => s.id)));
+  if (!L.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'このブラウザには、拾ったことばがまだありません。「写真から切り取る」で始められます。'; b.append(p); }
+  L.forEach(o => { const e = document.createElement('button'), i = new Image(), n = document.createElement('span'); i.src = o.img; i.alt = ''; n.textContent = o.name || '（名前なし）'; e.append(i, n); if (used.has(o.id)) e.className = 'used'; e.onclick = () => { put(cur, o.id); all(); }; b.append(e); });
+  $('auto').disabled = !L.length;
+}
+function put(k, id) {
+  const im = imgs.get(id); if (!im) return; const p = page(k), n = p.st.length, bw = k === 'cover' ? 760 : 560, bh = k === 'cover' ? 380 : 480, w = Math.min(bw, bh * im.width / im.height) * (n ? .6 : 1);
+  p.st.push({id, w, r: 0, x: (k === 'cover' ? 525 : 690) + (n % 3 - 1) * (n ? 90 : 0), y: (k === 'cover' ? 385 : 345) + (n ? (n % 2 ? 130 : -130) : 0)}); if (k === cur) sel = p.st.length - 1;
+}
+let raf = 0;
+function big() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; drawPage($('pg').getContext('2d'), cur, sel); }); }
+function tools() { const s = page(cur).st[sel]; $('selTools').hidden = !s; $('selNote').hidden = !!s; if (s) { $('sz').value = s.w / 5; $('rot').value = s.r; }
+  $('ttlRow').hidden = cur !== 'cover'; const c = $('cols'); c.textContent = ''; COLS.forEach(v => { const e = document.createElement('button'); e.className = 'chip'; e.style.background = v; e.setAttribute('aria-label', '紙の色 ' + v); e.setAttribute('aria-pressed', page(cur).bg === v); e.onclick = () => { page(cur).bg = v; all(); }; c.append(e); }); }
+let shT = 0;
+function all() {
+  document.querySelectorAll('#fmt button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === S.fmt));
+  $('startL').textContent = S.fmt === 'month' ? 'つくる月（その月の日ならどれでも）' : 'はじまりの日'; $('start').value = S.start; $('names').checked = S.names; $('ttl').value = S.title;
+  $('how').innerHTML = HOW[S.fmt].map(t => `<li>${t}</li>`).join(''); dayRow(); tray(); tools(); big(); later();
+}
+function later() { save(); clearTimeout(shT); shT = setTimeout(() => { drawSheet($('sheet'), 1188); }, 150); }
+document.querySelectorAll('#fmt button').forEach(b => b.onclick = () => { S.fmt = b.dataset.f; all(); });
+$('start').onchange = e => { if (e.target.value) { S.start = e.target.value; all(); } };
+$('names').onchange = e => { S.names = e.target.checked; all(); };
+$('ttl').oninput = e => { S.title = e.target.value; big(); later(); };
+$('sz').oninput = e => { const s = page(cur).st[sel]; if (s) { s.w = e.target.value * 5; big(); later(); } };
+$('rot').oninput = e => { const s = page(cur).st[sel]; if (s) { s.r = +e.target.value; big(); later(); } };
+$('sz').onchange = $('rot').onchange = () => dayRow();
+$('del').onclick = () => { page(cur).st.splice(sel, 1); sel = -1; all(); };
+$('front').onclick = () => { const a = page(cur).st; a.push(a.splice(sel, 1)[0]); sel = a.length - 1; all(); };
+$('auto').onclick = () => { const L = [...S.own, ...SRC].filter(o => imgs.has(o.id)), used = new Set(keys().flatMap(k => page(k).st.map(s => s.id))), rest = L.filter(o => !used.has(o.id));
+  keys().filter(k => !page(k).st.length).forEach(k => { const o = rest.shift(); if (o) put(k, o.id); }); sel = -1; all(); };
+
+/* 紙面の上で動かす：1本指で移動、2本指で大きさとかたむき */
+{ const c = $('pg'), P = new Map(); let g = null; const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * PW / r.width, (e.clientY - r.top) * PH / r.height]; };
+  const hit = q => { const a = page(cur).st; for (let i = a.length - 1; i >= 0; i--) { const s = a[i], im = imgs.get(s.id); if (!im) continue; const t = -s.r * Math.PI / 180, dx = q[0] - s.x, dy = q[1] - s.y, u = dx * Math.cos(t) - dy * Math.sin(t), v = dx * Math.sin(t) + dy * Math.cos(t); if (Math.abs(u) < s.w / 2 + 20 && Math.abs(v) < s.w * im.height / im.width / 2 + 20) return i; } return -1; };
+  const begin = () => { const s = page(cur).st[sel], v = [...P.values()]; g = s && v.length ? {s0: {...s}, v: v.map(q => q.slice())} : null; };
+  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); P.set(e.pointerId, pt(e)); if (P.size === 1) { sel = hit(pt(e)); tools(); big(); } begin(); };
+  c.onpointermove = e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, pt(e)); const s = page(cur).st[sel]; if (!s || !g) return; const v = [...P.values()];
+    if (v.length === 1) { s.x = Math.max(IN, Math.min(PW - IN, g.s0.x + v[0][0] - g.v[0][0])); s.y = Math.max(IN, Math.min(PH - IN, g.s0.y + v[0][1] - g.v[0][1])); }
+    else if (g.v.length > 1) { const A = [g.v[1][0] - g.v[0][0], g.v[1][1] - g.v[0][1]], B = [v[1][0] - v[0][0], v[1][1] - v[0][1]]; s.w = Math.max(25, Math.min(1250, g.s0.w * Math.hypot(...B) / (Math.hypot(...A) || 1))); let r = g.s0.r + (Math.atan2(B[1], B[0]) - Math.atan2(A[1], A[0])) * 180 / Math.PI; s.r = ((r + 540) % 360) - 180; }
+    big(); };
+  c.onpointerup = c.onpointercancel = e => { P.delete(e.pointerId); if (P.size) begin(); else { g = null; tools(); dayRow(); later(); } };
+}
+
+/* ---- 写真から切り取る ---- */
+let CI = null, V = {s: 1, x: 0, y: 0}, L = null, CR = null, cmode = 'word';
+const cph = $('cph');
+function cdraw() { if (!CI) return; const r = $('cwrap').getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1); cph.width = r.width * q; cph.height = r.height * q; const x = cph.getContext('2d'); x.scale(q, q); x.setTransform(q * V.s, 0, 0, q * V.s, q * V.x, q * V.y); x.drawImage(CI, 0, 0);
+  if (L) { x.beginPath(); L.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); if (CR) x.closePath(); x.lineWidth = 6 / V.s; x.strokeStyle = '#fff'; x.stroke(); x.lineWidth = 3 / V.s; x.strokeStyle = '#EA4B2A'; x.stroke(); } }
+function cfit() { const r = $('cwrap').getBoundingClientRect(); V.s = Math.min(r.width / CI.width, r.height / CI.height); V.x = (r.width - CI.width * V.s) / 2; V.y = (r.height - CI.height * V.s) / 2; cdraw(); }
+$('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f), im = await loadImg(u); if (!im) { $('msg').textContent = 'この写真は開けませんでした。別の写真でためしてください。'; return; }
+  const k = Math.min(1, 3000 / Math.max(im.width, im.height)); CI = document.createElement('canvas'); CI.width = im.width * k; CI.height = im.height * k; CI.getContext('2d').drawImage(im, 0, 0, CI.width, CI.height); URL.revokeObjectURL(u); L = CR = null; $('cres').hidden = true; $('cut').hidden = false; cfit(); };
+$('cclose').onclick = () => { $('cut').hidden = true; CI = null; };
+{ const P = new Map(); let pin = null; const pt = e => { const r = cph.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, im = p => [(p[0] - V.x) / V.s, (p[1] - V.y) / V.s];
+  cph.onpointerdown = e => { cph.setPointerCapture(e.pointerId); P.set(e.pointerId, pt(e)); if (P.size === 2) { const [a, b] = [...P.values()]; L = null; CR = null; $('cres').hidden = true; pin = {d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m: im([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]), s: V.s}; } else if (P.size === 1) { CR = null; L = [im(pt(e))]; } cdraw(); };
+  cph.onpointermove = e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, pt(e)); if (pin && P.size > 1) { const [a, b] = [...P.values()]; V.s = Math.max(.05, Math.min(8, pin.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pin.d)); V.x = (a[0] + b[0]) / 2 - pin.m[0] * V.s; V.y = (a[1] + b[1]) / 2 - pin.m[1] * V.s; } else if (L && !CR) L.push(im(pt(e))); cdraw(); };
+  cph.onpointerup = cph.onpointercancel = e => { P.delete(e.pointerId); if (pin) { if (!P.size) pin = null; return; } if (!L || CR) return;
+    if (L.length < 8 || area(L) * V.s * V.s < 400) { L = null; cdraw(); return; } CR = true; cresult(); };
+}
+function cresult() { document.querySelectorAll('#cmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === cmode)); CR = cutOut(CI, L, cmode); $('cimg').src = CR; $('cres').hidden = false; cfit(); }
+document.querySelectorAll('#cmode button').forEach(b => b.onclick = () => { cmode = b.dataset.m; cresult(); });
+$('cadd').onclick = async () => { const o = {id: 'o' + Date.now(), img: CR, name: $('cname').value.trim(), t: Date.now()}; imgs.set(o.id, await loadImg(o.img)); S.own.push(o); put(cur, o.id); $('cname').value = ''; $('cut').hidden = true; CI = null; all(); };
+function cutOut(img, lasso, mode) {
+  const it = {lasso, angle: mode === 'word' ? autoAngle(lasso) : 0, k: 1, dropCut: false, img}; it.crop = levelled(it, 900);
+  if (mode === 'word') extract(it); else { const {W, H, inm} = it.crop; it.alpha = new Float32Array(W * H); for (let i = 0; i < W * H; i++) it.alpha[i] = inm[i * 4] / 255; }
+  return letters(it).toDataURL('image/png');
+}
+/* ここから：切り抜きのしくみは「ことばを拾う」（index.html）と同じもの */
+const dist2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+function kmeans(px, k, iters = 8) {
+  const n = px.length / 3; if (!n) return [];
+  const idx = [...Array(n).keys()].sort((a, b) => (px[a*3]+px[a*3+1]+px[a*3+2]) - (px[b*3]+px[b*3+1]+px[b*3+2]));
+  let cs = Array.from({length: k}, (_, j) => { const i = idx[Math.floor((j + 0.5) / k * n)]; return [px[i*3], px[i*3+1], px[i*3+2]]; }), cnt = [];
+  for (let it = 0; it < iters; it++) {
+    const sum = cs.map(() => [0, 0, 0]); cnt = cs.map(() => 0);
+    for (let i = 0; i < n; i++) {
+      const p = [px[i*3], px[i*3+1], px[i*3+2]]; let best = 0, bd = 1e9;
+      for (let j = 0; j < cs.length; j++) { const d = dist2(p, cs[j]); if (d < bd) { bd = d; best = j; } }
+      sum[best][0] += p[0]; sum[best][1] += p[1]; sum[best][2] += p[2]; cnt[best]++;
+    }
+    cs = cs.map((c, j) => cnt[j] ? sum[j].map(v => v / cnt[j]) : c);
+  }
+  return cs.map((c, j) => ({rgb: c, n: cnt[j]})).filter(c => c.n).sort((a, b) => b.n - a.n);
+}
+function area(L) { let a = 0; L.forEach((p, i) => { const q = L[(i + 1) % L.length]; a += p[0] * q[1] - q[0] * p[1]; }); return Math.abs(a / 2); }
+function centroid(L) { const c = [0, 0]; L.forEach(p => { c[0] += p[0]; c[1] += p[1]; }); return [c[0] / L.length, c[1] / L.length]; }
+function autoAngle(L) {
+  const c = centroid(L); let xx = 0, yy = 0, xy = 0;
+  L.forEach(p => { const x = p[0] - c[0], y = p[1] - c[1]; xx += x * x; yy += y * y; xy += x * y; });
+  const tr = xx + yy, det = xx * yy - xy * xy, l1 = tr / 2 + Math.sqrt(Math.max(0, tr * tr / 4 - det)), l2 = tr - l1;
+  if (l1 < 2.6 * Math.max(l2, 1e-6)) return 0;
+  let a = Math.abs(xy) < 1e-6 ? (xx >= yy ? 0 : Math.PI / 2) : Math.atan2(l1 - xx, xy);
+  let deg = Math.round(a * 180 / Math.PI); if (deg > 90) deg -= 180; if (deg < -90) deg += 180;
+  if (Math.abs(deg) >= 60) return 0;   // 縦書きは縦のまま
+  return deg;
+}
+function levelled(it, maxSide) {
+  const L = it.lasso, c = centroid(L), th = -it.angle * Math.PI / 180, co = Math.cos(th), si = Math.sin(th);
+  const q = L.map(p => [(p[0] - c[0]) * co - (p[1] - c[1]) * si, (p[0] - c[0]) * si + (p[1] - c[1]) * co]);
+  const x0 = Math.min(...q.map(p => p[0])), x1 = Math.max(...q.map(p => p[0])), y0 = Math.min(...q.map(p => p[1])), y1 = Math.max(...q.map(p => p[1]));
+  const w = (x1 - x0) * 1.04, h = (y1 - y0) * 1.04, mx = (x0 + x1) / 2 - w / 2, my = (y0 + y1) / 2 - h / 2;
+  // scale from the lasso's diameter, which does not change with the angle: turning a word keeps its size
+  const D = Math.max(...L.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))) * 2 * 1.04;
+  const s = Math.min(maxSide / D, 4), W = Math.max(2, Math.round(w * s)), H = Math.max(2, Math.round(h * s));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d', {willReadFrequently: true});
+  x.fillStyle = '#888'; x.fillRect(0, 0, W, H);
+  x.setTransform(s, 0, 0, s, -mx * s, -my * s); x.rotate(th); x.translate(-c[0], -c[1]);
+  x.drawImage(it.img, 0, 0);
+  const path = new Path2D(); path.moveTo(L[0][0], L[0][1]); L.forEach(p => path.lineTo(p[0], p[1])); path.closePath();
+  const mc = document.createElement('canvas'); mc.width = W; mc.height = H;
+  const m = mc.getContext('2d'); m.setTransform(x.getTransform()); m.fillStyle = '#fff'; m.fill(path);
+  return {cv, W, H, s, xf: [s, mx, my, c, th], D: D * s, data: x.getImageData(0, 0, W, H).data, inm: m.getImageData(0, 0, W, H).data};
+}
+function extract(it) {
+  const {W, H, data, inm} = it.crop, T = Math.max(12, Math.round(Math.min(W, H) / 2.5));
+  const nx = Math.ceil(W / T), ny = Math.ceil(H / T), med = [], all = [];
+  const pick = arr => { arr.sort((a, b) => a[3] - b[3]); return arr[arr.length >> 1]; };
+  for (let ty = 0; ty < ny; ty++) for (let tx = 0; tx < nx; tx++) {
+    const arr = [];
+    for (let y = ty * T; y < Math.min(H, ty * T + T); y += 2) for (let x = tx * T; x < Math.min(W, tx * T + T); x += 2) {
+      const i = (y * W + x) * 4; if (inm[i] < 128) continue;
+      arr.push([data[i], data[i + 1], data[i + 2], data[i] * .3 + data[i + 1] * .59 + data[i + 2] * .11]);
+    }
+    const m = arr.length > 6 ? pick(arr) : null; med.push(m); if (m) all.push(m);
+  }
+  const glob = all.length ? pick(all.slice()) : [128, 128, 128, 128];
+  const sm = med.map((_, k) => {
+    const tx = k % nx, ty = (k / nx) | 0, arr = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const X = tx + dx, Y = ty + dy; if (X < 0 || Y < 0 || X >= nx || Y >= ny) continue;
+      const m = med[Y * nx + X]; if (m) arr.push(m);
+    }
+    return arr.length ? pick(arr) : glob;
+  });
+  const dd = new Float32Array(W * H), hist = new Float64Array(256);
+  for (let y = 0; y < H; y++) {
+    const fy = Math.min(ny - 1, Math.max(0, (y + .5) / T - .5)), y0 = Math.floor(fy), y1 = Math.min(ny - 1, y0 + 1), ay = fy - y0;
+    for (let x = 0; x < W; x++) {
+      const fx = Math.min(nx - 1, Math.max(0, (x + .5) / T - .5)), x0 = Math.floor(fx), x1 = Math.min(nx - 1, x0 + 1), ax = fx - x0;
+      const a = sm[y0 * nx + x0], b = sm[y0 * nx + x1], c = sm[y1 * nx + x0], d = sm[y1 * nx + x1], i = y * W + x;
+      let s2 = 0;
+      for (let ch = 0; ch < 3; ch++) { const bg = (a[ch] * (1 - ax) + b[ch] * ax) * (1 - ay) + (c[ch] * (1 - ax) + d[ch] * ax) * ay; s2 += (data[i * 4 + ch] - bg) ** 2; }
+      dd[i] = Math.sqrt(s2);
+      if (inm[i * 4] > 128) hist[Math.min(255, dd[i] | 0)]++;
+    }
+  }
+  const otsu = top => {
+    let tot = 0, sum = 0; for (let i = 0; i < top; i++) { tot += hist[i]; sum += i * hist[i]; }
+    let wB = 0, sB = 0, best = 0, thr = 40;
+    for (let i = 0; i < top; i++) {
+      wB += hist[i]; if (!wB) continue; const wF = tot - wB; if (!wF) break;
+      sB += i * hist[i]; const v = wB * wF * (sB / wB - (sum - sB) / wF) ** 2; if (v > best) { best = v; thr = i; }
+    }
+    return thr;
+  };
+  let thr = otsu(256);
+  const total = hist.reduce((s, v) => s + v, 0), above = t => hist.slice(t).reduce((s, v) => s + v, 0);
+  if (above(thr) < total * 0.04) { const t2 = otsu(thr); if (t2 >= 22 && above(t2) < total * 0.45) thr = t2; }
+  it.dist = dd; it.otsu = Math.max(22, thr);
+  mask(it);
+}
+function mask(it) {
+  const {W, H, data, inm} = it.crop, thr = it.otsu * it.k, a = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) { let v = (it.dist[i] - thr * 0.85) / (thr * 0.3); v = v < 0 ? 0 : v > 1 ? 1 : v; a[i] = v * (inm[i * 4] / 255); }
+  const lab = new Int32Array(W * H).fill(-1), sizes = [], touch = [], st = [];
+  for (let i = 0; i < W * H; i++) {
+    if (a[i] < 0.35 || lab[i] >= 0) continue;
+    const L = sizes.length; let n = 0, t = false; lab[i] = L; st.push(i);
+    while (st.length) {
+      const j = st.pop(), x = j % W, y = (j / W) | 0; n++;
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) t = true;
+      for (const k of [j - 1, j + 1, j - W, j + W]) {
+        if (k < 0 || k >= W * H || (k % W === 0 && x === W - 1) || (x === 0 && k % W === W - 1)) continue;
+        if (inm[k * 4] < 128) t = true;
+        if (lab[k] < 0 && a[k] >= 0.35) { lab[k] = L; st.push(k); }
+      }
+    }
+    sizes.push(n); touch.push(t);
+  }
+  const big = Math.max(1, ...sizes.filter((_, i) => !touch[i] || !it.dropCut));
+  const kf = Math.min(1.4, Math.max(0.3, it.k)), keep = sizes.map((n, i) => (!it.dropCut || !touch[i]) && n >= Math.max(5 * kf, big * 0.006 * kf));
+  {
+    const D = Math.max(3, Math.round(Math.max(W, H) * 0.035)), S = new Int32Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++) { let r = 0; for (let x = 0; x < W; x++) { const l = lab[y * W + x]; r += (l >= 0 && keep[l]) ? 1 : 0; S[(y + 1) * (W + 1) + x + 1] = S[y * (W + 1) + x + 1] + r; } }
+    const box = (x, y) => { const xa = Math.max(0, x - D), ya = Math.max(0, y - D), xb = Math.min(W, x + D + 1), yb = Math.min(H, y + D + 1);
+      return S[yb * (W + 1) + xb] - S[ya * (W + 1) + xb] - S[yb * (W + 1) + xa] + S[ya * (W + 1) + xa]; };
+    const close = new Uint8Array(sizes.length);
+    for (let i = 0; i < W * H; i++) { const l = lab[i]; if (l < 0 || keep[l] || close[l] || sizes[l] < 4 || (it.dropCut && touch[l])) continue; if (box(i % W, (i / W) | 0) > 0) close[l] = 1; }
+    close.forEach((c, l) => { if (c) keep[l] = true; });
+  }
+  const near = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) if (lab[i] >= 0 && keep[lab[i]]) {
+    near[i] = 1; if (i % W) near[i - 1] = 1; if (i % W < W - 1) near[i + 1] = 1; if (i >= W) near[i - W] = 1; if (i < W * H - W) near[i + W] = 1;
+  }
+  const px = [];
+  for (let i = 0; i < W * H; i++) { if (!near[i]) a[i] = 0; else if (a[i] > 0.9 && i % 3 === 0) px.push(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]); }
+  if (it.erase) for (let i = 0; i < W * H; i++) a[i] *= 1 - it.erase[i];
+  it.alpha = a; it.ver = (it.ver || 0) + 1;
+  const g = kmeans(px, 2); it.glyphRGB = g.length ? g[0].rgb : [30, 30, 30];
+}
+// the letters alone, cut to their own box, in the photo's colours
+function letters(it) {
+  const {W, H, data} = it.crop, a = it.alpha;
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > 0.1) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const cv = document.createElement('canvas');
+  if (x1 <= x0) { cv.width = cv.height = 1; return cv; }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1; cv.width = w; cv.height = h;
+  const cx = cv.getContext('2d'), id = cx.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y + y0) * W + x + x0, o = (y * w + x) * 4;
+    id.data[o] = data[i * 4]; id.data[o + 1] = data[i * 4 + 1]; id.data[o + 2] = data[i * 4 + 2]; id.data[o + 3] = a[i] * 255;
+  }
+  cx.putImageData(id, 0, 0); cv.dataset.scale = it.crop.s; return cv;
+}
+
+/* ---- PDF ---- */
+async function makePdf() {
+  const c = document.createElement('canvas'); drawSheet(c, 3508); const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .93)); if (!blob) throw new Error('canvas');
+  const jpg = new Uint8Array(await blob.arrayBuffer()), W = 841.89, H = 595.276, enc = t => Uint8Array.from(t, q => q.charCodeAt(0)), parts = [], offs = []; let len = 0;
+  const add = b => { parts.push(b); len += b.length; }, obj = (n, body, st) => { offs[n] = len; add(enc(`${n} 0 obj\n${body}\n`)); if (st) { add(enc('stream\n')); add(st); add(enc('\nendstream\n')); } add(enc('endobj\n')); };
+  add(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')); obj(1, '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>'); obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+  const cs = enc(`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`); obj(5, `<< /Length ${cs.length} >>`, cs);
+  const xo = len; let xr = 'xref\n0 6\n0000000000 65535 f \n'; for (let i = 1; i <= 5; i++) xr += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  add(enc(xr + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF\n`)); return new Blob(parts, {type: 'application/pdf'});
+}
+$('pdf').onclick = async () => {
+  const b = $('pdf'); b.disabled = true; $('msg').textContent = '';
+  try { const blob = await makePdf(), name = `kotoba-calendar_${S.start}_${S.fmt}.pdf`, f = new File([blob], name, {type: 'application/pdf'});
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); $('msg').textContent = 'PDFを保存しました。';
+  } catch (e) { $('msg').textContent = 'PDFをつくれませんでした。ほかのタブを閉じて、もう一度押してください。'; } finally { b.disabled = false; }
+};
+async function boot() {
+  await restore(); SRC = await readPicked();
+  await Promise.all([...S.own, ...SRC].map(async o => { const i = await loadImg(o.img); if (i) imgs.set(o.id, i); }));
+  try { await Promise.all(['400', '500', '700'].map(w => document.fonts.load(`${w} 40px "Zen Kaku Gothic New"`, '日月火水木金土曜年元旦0123456789のめくりことば' + S.title))); } catch (e) {}
+  all(); document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => { big(); dayRow(); later(); });
+}
+boot();
+</script>
+</body>
+</html>
