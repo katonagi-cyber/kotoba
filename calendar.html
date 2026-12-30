@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>ことばの日めくり</title>
+<title>ことばのカレンダー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <!-- 「ことばを拾う」のカレンダー版。index.html とは別のページ。
@@ -56,23 +56,24 @@ ol{padding-left:1.5em;margin:0 0 16px;font-size:14px}
 </head>
 <body>
 <main>
-<h1>ことばの日めくり</h1>
+<h1>ことばのカレンダー</h1>
 <p class="sub">拾ったことばと写真を、日付のとなりに置いていく。A4の紙1枚でできるカレンダーです。</p>
 
 <h2>かたち</h2>
 <div class="fmt" id="fmt">
+<button data-f="month"><svg viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 5h48v34H6zM6 13h48M18 13v26M30 13v26M42 13v26M6 26h48"/></svg>ひと月<small>1枚に並べる</small></button>
 <button data-f="fold"><svg viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 8h36l6 30H18z"/><path d="M12 8L6 38h12"/></svg>折って立てる<small>表紙＋7日</small></button>
 <button data-f="cards"><svg viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 12h36v26H10z"/><path d="M14 12V8h36v26h-4"/><path d="M22 8v8M34 8v8" stroke-width="3"/></svg>切って束ねる<small>8枚の日めくり</small></button>
-<button data-f="month"><svg viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 5h48v34H6zM6 13h48M18 13v26M30 13v26M42 13v26M6 26h48"/></svg>ひと月<small>1枚に並べる</small></button>
 </div>
-<div class="row"><label for="start" id="startL">はじまりの日</label><input type="date" id="start"></div>
+<div class="row"><label for="start" id="startL">はじまりの日</label><input type="date" id="start"><label id="monL" class="sub"><input type="checkbox" id="mon"> 月曜はじまり</label></div>
 
 <h2>ことばを集める</h2>
 <p class="sub" id="srcNote">タップすると、下で選んでいる日に置かれます。</p>
 <div class="tray" id="tray"></div>
-<div class="row"><label class="b">写真から切り取る<input type="file" id="file" accept="image/*" hidden></label><button class="b" id="auto">ひとまず順番に並べる</button></div>
+<div class="row"><label class="b">写真から切り取る<input type="file" id="file" accept="image/*" hidden></label><button class="b" id="byday" hidden>拾った日に置く</button><button class="b" id="auto">ひとまず並べる</button></div>
 
 <h2>日付に置く</h2>
+<p class="sub" id="pickNote">日付をタップして選びます。上の帯は、月の見出しに置くことばです。</p>
 <div class="days" id="days"></div>
 <div class="row" id="ttlRow" hidden><label for="ttl">題</label><input type="text" id="ttl" maxlength="24"></div>
 <canvas id="pg" width="1050" height="742" aria-label="選んでいる日の紙面。ことばを指で動かせます"></canvas>
@@ -85,6 +86,7 @@ ol{padding-left:1.5em;margin:0 0 16px;font-size:14px}
 
 <h2>印刷する</h2>
 <canvas id="sheet" width="1188" height="840" aria-label="印刷される1枚"></canvas>
+<p class="sub" id="upNote">上の一覧が、そのまま1枚に印刷されます。</p>
 <ol id="how"></ol>
 <button class="cta" id="pdf">印刷用のPDFをつくる</button>
 <p id="msg" role="status"></p>
@@ -112,7 +114,7 @@ const COLS = ['#F6F1E6','#FBE9E4','#E6EEDC','#DDE9F1','#E7E2F0','#F8EBCB','#EFEF
 const PW = 1050, PH = 742, IN = 50;
 
 /* ---- 状態と保存（このページ専用の置き場所） ---- */
-let S = {fmt: 'fold', start: ymd(new Date()) < '2027-01-01' ? '2027-01-01' : ymd(new Date()), names: true, title: 'ことばの日めくり', pages: {}, own: []};
+let S = {fmt: 'month', mon: true, start: ymd(new Date()) < '2027-01-01' ? '2027-01-01' : ymd(new Date()), names: true, title: 'ことばの日めくり', pages: {}, own: []};
 let cur = 'cover', sel = -1, SRC = [];
 const imgs = new Map();
 const loadImg = u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
@@ -144,7 +146,7 @@ function readPicked() {
 function keys() {
   if (S.fmt !== 'month') return ['cover', ...Array.from({length: 7}, (_, i) => plus(S.start, i))];
   const d = day(S.start), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  return Array.from({length: n}, (_, i) => ymd(new Date(d.getFullYear(), d.getMonth(), i + 1)));
+  return ['cover', ...Array.from({length: n}, (_, i) => ymd(new Date(d.getFullYear(), d.getMonth(), i + 1)))];
 }
 function page(k) { return S.pages[k] || (S.pages[k] = {bg: k === 'cover' ? COLS[0] : COLS[(day(k).getDate()) % 7], st: []}); }
 const red = k => day(k).getDay() === 0 || HOL[k];
@@ -159,7 +161,9 @@ function fit(x, t, max) { while (t && x.measureText(t).width > max) t = t.slice(
 function drawPage(x, k, hi = -1) {
   const p = page(k); x.save(); x.fillStyle = '#fff'; x.fillRect(0, 0, PW, PH); x.fillStyle = p.bg; x.fillRect(IN, IN, PW - 2 * IN, PH - 2 * IN);
   x.beginPath(); x.rect(IN, IN, PW - 2 * IN, PH - 2 * IN); x.clip(); x.textBaseline = 'alphabetic'; x.fillStyle = '#1d1d1d';
-  if (k === 'cover') {
+  if (k === 'cover' && S.fmt === 'month') {
+    if (!p.st.length) { x.fillStyle = '#77736d'; x.font = `500 32px ${FONT}`; x.textAlign = 'center'; x.fillText('ここに置いたことばは、月の数字の右に並びます', PW / 2, PH / 2); x.textAlign = 'left'; }
+  } else if (k === 'cover') {
     x.font = `700 46px ${FONT}`; x.fillText(fit(x, S.title, 800), 90, 140);
     x.font = `500 26px ${FONT}`; const a = day(S.start), b = day(plus(S.start, 6));
     x.fillText(`${a.getFullYear()}.${a.getMonth() + 1}.${a.getDate()} – ${b.getFullYear() === a.getFullYear() ? '' : b.getFullYear() + '.'}${b.getMonth() + 1}.${b.getDate()}`, 90, 645);
@@ -197,20 +201,36 @@ function drawSheet(cv, w) {
     x.strokeStyle = '#c4c0ba'; [1, 2, 3].forEach(i => { line(cw * i, 45, cw * i, 80); line(cw * i, 2020, cw * i, 2055); }); [[45, 80], [2890, 2925]].forEach(([a, b]) => line(a, ch, b, ch));
   } else { x.strokeStyle = '#c4c0ba'; [1, 2, 3].forEach(i => line(cw * i, 45, cw * i, 2055, [14, 10])); line(45, ch, 2925, ch, [14, 10]); }
 }
+// 置いたことば全体を、枠いっぱいに収める（重なりや傾きはそのまま）
+function fitStamps(x, p, X, Y, W, H, al = .5) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  p.st.forEach(s => { const im = imgs.get(s.id); if (!im) return; const w = s.w / 2, h = w * im.height / im.width, a = s.r * Math.PI / 180, bw = Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)), bh = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)); x0 = Math.min(x0, s.x - bw); x1 = Math.max(x1, s.x + bw); y0 = Math.min(y0, s.y - bh); y1 = Math.max(y1, s.y + bh); });
+  if (x1 <= x0) return; const f = Math.min(W / (x1 - x0), H / (y1 - y0)), w = (x1 - x0) * f;
+  x.save(); x.translate(X + (W - w) * al, Y + (H - (y1 - y0) * f) / 2); x.scale(f, f); x.translate(-x0, -y0); stamps(x, p, -1); x.restore();
+}
 function drawMonth(x, K) {
-  const d0 = day(K[0]), M = 110, top = 420, gw = (2970 - 2 * M) / 7, lead = d0.getDay(), rows = Math.ceil((lead + K.length) / 7), gh = (2100 - top - 100) / rows;
-  x.fillStyle = '#1d1d1d'; x.textBaseline = 'alphabetic'; x.font = `700 250px ${FONT}`; const mw = x.measureText(d0.getMonth() + 1).width; x.fillText(d0.getMonth() + 1, M - 8, 300);
-  x.font = `500 44px ${FONT}`; x.fillText(`${d0.getFullYear()}　${MON[d0.getMonth()]}`, M + mw + 30, 300);
-  for (let i = 0; i < 7; i++) { x.fillStyle = i ? '#1d1d1d' : '#EA4B2A'; x.font = `500 34px ${FONT}`; x.fillText(WD[i], M + i * gw + 14, 395); }
+  K = K.filter(k => k !== 'cover');
+  const d0 = day(K[0]), M = 90, top = 370, st = S.mon ? 1 : 0, gw = (2970 - 2 * M) / 7, lead = (d0.getDay() - st + 7) % 7, rows = Math.ceil((lead + K.length) / 7), gh = (2100 - top - 80) / rows;
+  x.fillStyle = '#1d1d1d'; x.textBaseline = 'alphabetic'; x.font = `700 260px ${FONT}`; const mw = x.measureText(d0.getMonth() + 1).width; x.fillText(d0.getMonth() + 1, M - 8, 278);
+  x.font = `500 44px ${FONT}`; const t = `${d0.getFullYear()}　${MON[d0.getMonth()]}`; x.fillText(t, M + mw + 30, 278); const hx = M + mw + 30 + x.measureText(t).width + 80;
+  const hw = Math.min(1000, 2970 - M - hx); fitStamps(x, page('cover'), 2970 - M - hw, 70, hw, 215, 1);   // 引きのばしてぼけないよう、幅は10cmまで
+  for (let i = 0; i < 7; i++) { const w = (i + st) % 7; x.fillStyle = w ? '#1d1d1d' : '#EA4B2A'; x.font = `500 34px ${FONT}`; x.fillText(WD[w], M + i * gw + 20, 350); }
   K.forEach((k, i) => {
-    const c = (lead + i) % 7, r = (lead + i) / 7 | 0, X = M + c * gw, Y = top + r * gh, p = page(k);
-    x.fillStyle = p.st.length ? p.bg : '#fff'; x.fillRect(X + 5, Y + 5, gw - 10, gh - 10); x.strokeStyle = '#d5d1ca'; x.lineWidth = 2; x.strokeRect(X + 5, Y + 5, gw - 10, gh - 10);
-    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    p.st.forEach(s => { const im = imgs.get(s.id); if (!im) return; const w = s.w / 2, h = w * im.height / im.width, a = s.r * Math.PI / 180, bw = Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)), bh = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)); x0 = Math.min(x0, s.x - bw); x1 = Math.max(x1, s.x + bw); y0 = Math.min(y0, s.y - bh); y1 = Math.max(y1, s.y + bh); });
-    if (x1 > x0) { const aw = gw - 50, ah = gh - 95, f = Math.min(aw / (x1 - x0), ah / (y1 - y0)); x.save(); x.beginPath(); x.rect(X + 5, Y + 5, gw - 10, gh - 10); x.clip(); x.translate(X + gw / 2, Y + 72 + ah / 2); x.scale(f, f); x.translate(-(x0 + x1) / 2, -(y0 + y1) / 2); stamps(x, p, -1); x.restore(); }
-    x.fillStyle = red(k) ? '#EA4B2A' : '#1d1d1d'; x.font = `700 46px ${FONT}`; x.fillText(day(k).getDate(), X + 22, Y + 58);
-    if (HOL[k]) { x.font = `500 22px ${FONT}`; x.fillText(HOL[k], X + 90, Y + 52); }
+    const X = M + (lead + i) % 7 * gw + 5, Y = top + ((lead + i) / 7 | 0) * gh + 5, W = gw - 10, H = gh - 10, p = page(k), on = p.st.some(s => imgs.has(s.id));
+    x.fillStyle = on ? p.bg : '#fff'; x.fillRect(X, Y, W, H); if (!on) { x.strokeStyle = '#d5d1ca'; x.lineWidth = 2; x.strokeRect(X, Y, W, H); }
+    const nm = S.names ? p.st.map(s => (src(s.id) || {}).name).filter(Boolean).join('　') : '';
+    fitStamps(x, p, X + 18, Y + 66, W - 36, H - 66 - (nm ? 48 : 18));
+    if (nm) { x.fillStyle = '#1d1d1d'; x.font = `500 24px ${FONT}`; x.textAlign = 'right'; x.fillText(fit(x, nm, W - 36), X + W - 18, Y + H - 15); x.textAlign = 'left'; }
+    x.fillStyle = red(k) ? '#EA4B2A' : '#1d1d1d'; x.font = `700 48px ${FONT}`; const n = day(k).getDate(); x.fillText(n, X + 16, Y + 52); const nw = x.measureText(n).width;
+    if (HOL[k]) { x.font = `500 24px ${FONT}`; x.fillText(HOL[k], X + 30 + nw, Y + 50); }
   });
+}
+
+// ひと月の紙面で、その日のます（見出しは上の帯）の場所
+function cell(k) {
+  const K = keys(), M = 90, top = 370, gw = (2970 - 2 * M) / 7; if (k === 'cover') return [M, 50, 2970 - 2 * M, 250];
+  const lead = (day(K[1]).getDay() - (S.mon ? 1 : 0) + 7) % 7, gh = (2100 - top - 80) / Math.ceil((lead + K.length - 1) / 7), i = lead + K.indexOf(k) - 1;
+  return [M + i % 7 * gw + 5, top + (i / 7 | 0) * gh + 5, gw - 10, gh - 10];
 }
 
 /* ---- 画面 ---- */
@@ -220,14 +240,14 @@ const HOW = {
   month: ['A4・横・片面・カラーで印刷する', '空いている日は、あとから貼ったり書いたりする場所にする']};
 function dayRow() {
   const K = keys(); if (!K.includes(cur)) { cur = K[0]; sel = -1; } const b = $('days'), sc = b.scrollLeft; b.textContent = '';
-  K.forEach(k => { const e = document.createElement('button'), c = document.createElement('canvas'); c.width = 210; c.height = 148; const x = c.getContext('2d'); x.scale(.2, .2); drawPage(x, k); e.append(c, k === 'cover' ? '表紙' : `${day(k).getMonth() + 1}/${day(k).getDate()} ${WD[day(k).getDay()]}`); e.setAttribute('aria-pressed', k === cur); e.onclick = () => { cur = k; sel = -1; all(); }; b.append(e); });
+  K.forEach(k => { const e = document.createElement('button'), c = document.createElement('canvas'); c.width = 210; c.height = 148; const x = c.getContext('2d'); x.scale(.2, .2); drawPage(x, k); e.append(c, k === 'cover' ? (S.fmt === 'month' ? '見出し' : '表紙') : `${day(k).getMonth() + 1}/${day(k).getDate()} ${WD[day(k).getDay()]}`); e.setAttribute('aria-pressed', k === cur); e.onclick = () => { cur = k; sel = -1; all(); }; b.append(e); });
   b.scrollLeft = sc;
 }
 function tray() {
   const b = $('tray'); b.textContent = ''; const L = [...S.own.slice().reverse(), ...SRC], used = new Set(keys().flatMap(k => page(k).st.map(s => s.id)));
   if (!L.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'このブラウザには、拾ったことばがまだありません。「写真から切り取る」で始められます。'; b.append(p); }
   L.forEach(o => { const e = document.createElement('button'), i = new Image(), n = document.createElement('span'); i.src = o.img; i.alt = ''; n.textContent = o.name || '（名前なし）'; e.append(i, n); if (used.has(o.id)) e.className = 'used'; e.onclick = () => { put(cur, o.id); all(); }; b.append(e); });
-  $('auto').disabled = !L.length;
+  $('auto').disabled = !L.length; $('byday').hidden = S.fmt !== 'month' || !L.some(o => keys().includes(ymd(new Date(o.t))));
 }
 function put(k, id) {
   const im = imgs.get(id); if (!im) return; const p = page(k), n = p.st.length, bw = k === 'cover' ? 760 : 560, bh = k === 'cover' ? 380 : 480, w = Math.min(bw, bh * im.width / im.height) * (n ? .6 : 1);
@@ -236,16 +256,19 @@ function put(k, id) {
 let raf = 0;
 function big() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; drawPage($('pg').getContext('2d'), cur, sel); }); }
 function tools() { const s = page(cur).st[sel]; $('selTools').hidden = !s; $('selNote').hidden = !!s; if (s) { $('sz').value = s.w / 5; $('rot').value = s.r; }
-  $('ttlRow').hidden = cur !== 'cover'; const c = $('cols'); c.textContent = ''; COLS.forEach(v => { const e = document.createElement('button'); e.className = 'chip'; e.style.background = v; e.setAttribute('aria-label', '紙の色 ' + v); e.setAttribute('aria-pressed', page(cur).bg === v); e.onclick = () => { page(cur).bg = v; all(); }; c.append(e); }); }
+  $('ttlRow').hidden = cur !== 'cover' || S.fmt === 'month'; const c = $('cols'); c.textContent = ''; COLS.forEach(v => { const e = document.createElement('button'); e.className = 'chip'; e.style.background = v; e.setAttribute('aria-label', '紙の色 ' + v); e.setAttribute('aria-pressed', page(cur).bg === v); e.onclick = () => { page(cur).bg = v; all(); }; c.append(e); }); }
 let shT = 0;
 function all() {
+  const mo = S.fmt === 'month'; $('days').hidden = mo; $('pickNote').hidden = $('upNote').hidden = !mo; if (mo) $('pickNote').after($('sheet')); else $('how').before($('sheet'));
   document.querySelectorAll('#fmt button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === S.fmt));
-  $('startL').textContent = S.fmt === 'month' ? 'つくる月（その月の日ならどれでも）' : 'はじまりの日'; $('start').value = S.start; $('names').checked = S.names; $('ttl').value = S.title;
+  $('startL').textContent = S.fmt === 'month' ? 'つくる月（その月の日ならどれでも）' : 'はじまりの日'; $('start').value = S.start; $('names').checked = S.names; $('mon').checked = S.mon; $('monL').hidden = S.fmt !== 'month'; $('ttl').value = S.title;
   $('how').innerHTML = HOW[S.fmt].map(t => `<li>${t}</li>`).join(''); dayRow(); tray(); tools(); big(); later();
 }
-function later() { save(); clearTimeout(shT); shT = setTimeout(() => { drawSheet($('sheet'), 1188); }, 150); }
+function later() { save(); clearTimeout(shT); shT = setTimeout(() => { const c = $('sheet'); drawSheet(c, 1188); if (S.fmt === 'month') { const x = c.getContext('2d'); x.strokeStyle = '#1d1d1d'; x.lineWidth = 12; x.strokeRect(...cell(cur)); } }, 60); }
+$('sheet').onclick = e => { if (S.fmt !== 'month') return; const b = $('sheet').getBoundingClientRect(), X = (e.clientX - b.left) * 2970 / b.width, Y = (e.clientY - b.top) * 2100 / b.height, k = keys().find(k => { const [x, y, w, h] = cell(k); return X >= x - 6 && X <= x + w + 6 && Y >= y - 6 && Y <= y + h + 6; }); if (k) { cur = k; sel = -1; all(); } };
 document.querySelectorAll('#fmt button').forEach(b => b.onclick = () => { S.fmt = b.dataset.f; all(); });
 $('start').onchange = e => { if (e.target.value) { S.start = e.target.value; all(); } };
+$('mon').onchange = e => { S.mon = e.target.checked; all(); };
 $('names').onchange = e => { S.names = e.target.checked; all(); };
 $('ttl').oninput = e => { S.title = e.target.value; big(); later(); };
 $('sz').oninput = e => { const s = page(cur).st[sel]; if (s) { s.w = e.target.value * 5; big(); later(); } };
@@ -253,8 +276,10 @@ $('rot').oninput = e => { const s = page(cur).st[sel]; if (s) { s.r = +e.target.
 $('sz').onchange = $('rot').onchange = () => dayRow();
 $('del').onclick = () => { page(cur).st.splice(sel, 1); sel = -1; all(); };
 $('front').onclick = () => { const a = page(cur).st; a.push(a.splice(sel, 1)[0]); sel = a.length - 1; all(); };
-$('auto').onclick = () => { const L = [...S.own, ...SRC].filter(o => imgs.has(o.id)), used = new Set(keys().flatMap(k => page(k).st.map(s => s.id))), rest = L.filter(o => !used.has(o.id));
-  keys().filter(k => !page(k).st.length).forEach(k => { const o = rest.shift(); if (o) put(k, o.id); }); sel = -1; all(); };
+const left = () => { const used = new Set(keys().flatMap(k => page(k).st.map(s => s.id))); return [...S.own, ...SRC].filter(o => imgs.has(o.id) && !used.has(o.id)); };
+// まだ空いている日に、間をあけて散らす。置いてあるものは動かさない
+$('auto').onclick = () => { const L = left(), K = keys().filter(k => !page(k).st.length && !(S.fmt === 'month' && k === 'cover')), n = Math.min(L.length, K.length); for (let i = 0; i < n; i++) put(K[Math.floor(i * K.length / n)], L[i].id); sel = -1; all(); };
+$('byday').onclick = () => { const K = keys(); left().forEach(o => { const k = ymd(new Date(o.t)); if (K.includes(k) && page(k).st.length < 3) put(k, o.id); }); sel = -1; all(); };
 
 /* 紙面の上で動かす：1本指で移動、2本指で大きさとかたむき */
 { const c = $('pg'), P = new Map(); let g = null; const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * PW / r.width, (e.clientY - r.top) * PH / r.height]; };
